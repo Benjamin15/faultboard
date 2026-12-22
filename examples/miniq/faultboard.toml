@@ -1,0 +1,18 @@
+[queue]
+id = "miniq"
+name = "miniq"
+version = "0.1.0"
+url = "https://github.com/Benjamin15/faultboard/tree/main/examples/miniq"
+guarantee = "at-least-once"
+profile = "réglage d'origine"
+notes = "Queue inventée en Go pour tester l'ajout. Une tâche à la fois, sans regroupement."
+
+[service]
+build = "."
+command = ["miniq", "serve"]
+port = 7000
+
+[adapter]
+build = "."
+produce = ["miniq", "produce"]
+consume = ["miniq", "consume"]

@@ -1,0 +1,10 @@
+id = "queue-tuee"
+title = "Queue tuée"
+description = "La queue est tuée (kill -9) avec des tâches en attente, puis relancée 3 secondes plus tard. Les tâches acceptées survivent-elles ?"
+kind = "fault"
+jobs = 1800
+rate = 200
+fault = "queue_kill"
+at_job = 600
+duration = 3
+backlog_s = 1

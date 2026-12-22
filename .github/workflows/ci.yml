@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install ruff pytest -r requirements.txt
+      - run: ruff check . && ruff format --check .
+      - run: pytest -q
+
+  contrat:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        manifest:
+          - adapters/postgres/faultboard.toml
+          - adapters/redis/faultboard.toml
+          - adapters/redis/durable.toml
+          - examples/miniq/faultboard.toml
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 -m faultboard check ${{ matrix.manifest }}

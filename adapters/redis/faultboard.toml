@@ -1,0 +1,17 @@
+[queue]
+id = "redis-streams"
+name = "Redis Streams"
+version = "8"
+url = "https://redis.io/docs/latest/develop/data-types/streams/"
+profile = "réglage d'origine"
+guarantee = "at-least-once"
+notes = "Configuration de l'image officielle, sans journal AOF. Un worker disparu perd ses tâches au bout de 5 s."
+
+[service]
+image = "redis:8-alpine"
+port = 6379
+
+[adapter]
+build = "."
+produce = ["python", "produce.py"]
+consume = ["python", "consume.py"]
