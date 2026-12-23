@@ -1,0 +1,25 @@
+category = "queue"
+
+[tech]
+id = "redis-streams-fsync"
+name = "Redis Streams"
+version = "8"
+url = "https://redis.io/docs/latest/develop/data-types/streams/"
+profile.en = "AOF log, fsync on every write"
+profile.fr = "journal AOF, fsync à chaque écriture"
+guarantee = "at-least-once"
+notes.en = "AOF log forced to disk before each answer (appendfsync always). A dead worker loses its tasks to the others after 5 s."
+notes.fr = "Journal AOF forcé sur le disque avant chaque réponse (appendfsync always). Un worker disparu perd ses tâches au bout de 5 s."
+
+[service]
+image = "redis:8-alpine"
+command = ["redis-server", "--appendonly", "yes", "--appendfsync", "always"]
+port = 6379
+data = "/data"
+
+[adapter]
+build = "."
+
+[adapter.programs]
+produce = ["python", "produce.py"]
+consume = ["python", "consume.py"]
