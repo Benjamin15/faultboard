@@ -1,5 +1,7 @@
--- Résultats envoyés par le workflow officiel. Seul le serveur y touche : RLS est activé
--- sans aucune règle, donc les clés publiques ne peuvent ni lire ni écrire.
+-- Résultats envoyés par le workflow officiel.
+--
+-- Tout le monde peut lire, sauf les lignes masquées. Seule la fonction `submit` écrit,
+-- avec la clé secrète que Supabase lui fournit.
 create table public.results (
   repository_id bigint not null,
   queue_id text not null,
@@ -11,4 +13,11 @@ create table public.results (
 );
 
 alter table public.results enable row level security;
+
+create policy "lecture publique" on public.results
+  for select to anon
+  using (not hidden);
+
 revoke all on public.results from anon, authenticated;
+grant select on public.results to anon;
+grant select, insert, update on public.results to service_role;

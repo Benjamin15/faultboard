@@ -1,6 +1,10 @@
 // Classement : lit les résultats, trie, et trace ce que chaque panne a provoqué.
 // Tout texte venant d'un résultat passe par textContent, jamais par du HTML.
 
+// Clé publique, faite pour être lue par le navigateur : elle ne permet que de lire le classement.
+const COMMUNITY = "https://itbuwyxwzwtvcppoklqu.supabase.co/rest/v1/results?select=result,source&order=submitted_at.desc&limit=500";
+const COMMUNITY_KEY = "sb_publishable_QyRONT-ajX6DAj11TV4QBQ_55rv2ABv";
+
 const SHORT = {
   "reseau-muet-2s": "Réseau muet 2\u00a0s",
   "reseau-muet-30s": "Réseau muet 30\u00a0s",
@@ -154,7 +158,9 @@ function row(entry, rank) {
     el("a", { href: queue.url, rel: "nofollow noopener", textContent: queue.name }));
   const meta = el("p", { className: "meta" },
     `Version ${queue.version}, ${queue.profile}`,
-    el("span", { className: "badge", textContent: entry.source ? "Communauté" : "Vérifié" }));
+    entry.source
+      ? el("a", { className: "badge", href: entry.source.run_url, rel: "nofollow noopener", textContent: "Communauté" })
+      : el("span", { className: "badge", textContent: "Vérifié" }));
 
   const marks = el("ul", { className: "marks", ariaLabel: `${entry.kept} pannes surmontées sur ${entry.faults}` },
     ...tests.map(([id, scenario]) =>
@@ -194,6 +200,16 @@ function draw(entries, key) {
   document.getElementById("board").replaceChildren(...sorted.map((entry, index) => row(entry, index + 1)));
 }
 
+/** Un résultat incomplet est écarté au lieu de faire planter toute la page. */
+function readable(entry) {
+  try {
+    row(entry, 0);
+    return Number.isFinite(ratio(entry)) && Number.isFinite(latencyRatio(entry));
+  } catch {
+    return false;
+  }
+}
+
 /** Le bandeau montre la panne la plus coûteuse du classement, pas un exemple inventé. */
 function feature(entries) {
   const worst = entries
@@ -210,8 +226,8 @@ function feature(entries) {
   holder.hidden = false;
 }
 
-async function fetchList(url) {
-  const response = await fetch(url);
+async function fetchList(url, headers = {}) {
+  const response = await fetch(url, { headers });
   if (!response.ok) throw new Error(`${url} a répondu ${response.status}`);
   return response.json();
 }
@@ -226,7 +242,8 @@ async function start() {
     return;
   }
   // Les résultats de la communauté s'ajoutent s'ils sont disponibles ; leur absence ne casse rien.
-  entries.push(...(await fetchList("api/results").catch(() => [])));
+  const community = await fetchList(COMMUNITY, { apikey: COMMUNITY_KEY }).catch(() => []);
+  entries.push(...community.map(({ result, source }) => ({ ...result, source })).filter(readable));
   status.textContent = entries.length ? "" : "Aucun résultat pour l'instant. Ajoute la première queue !";
   if (!entries.length) return;
 

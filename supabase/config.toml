@@ -1,0 +1,4 @@
+project_id = "faultboard"
+
+[functions.submit]
+verify_jwt = false # l'en-tête contient un jeton GitHub, vérifié par la fonction elle-même

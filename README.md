@@ -27,32 +27,35 @@ Derrière un proxy d'entreprise, passe les options de `docker build` dans `FAULT
 | `adapters/` | Postgres (la référence) et Redis, avec et sans journal |
 | `examples/miniq/` | une queue inventée en Go, ajoutée en suivant seulement la doc publique |
 | `.github/workflows/queue.yml` | le workflow que les auteurs appellent depuis leur dépôt |
-| `api/` | réception des résultats signés par GitHub, sur Vercel |
 | `site/` | la page du classement, sans framework |
-| `supabase/` | la table des résultats |
+| `supabase/` | la table des résultats et la fonction `submit`, qui reçoit les résultats signés par GitHub |
 
 ## Comment un résultat arrive au classement
 
 1. L'auteur publie une version de sa queue. Son dépôt appelle `queue.yml`.
 2. Le test tourne chez GitHub, dans le compte de l'auteur. Son code reste dans des conteneurs.
 3. GitHub signe un jeton qui dit quel workflow a tourné, dans quel dépôt et sur quel type de machine. L'empreinte du résultat est inscrite dedans.
-4. `api/submit` vérifie la signature, le workflow, la machine et l'empreinte, puis enregistre la ligne avec le badge **Communauté**.
+4. La fonction `submit` vérifie la signature, le workflow, la machine et l'empreinte, puis enregistre la ligne avec le badge **Communauté**.
 
 Les résultats de `results/`, mesurés par ce dépôt, portent le badge **Vérifié**.
 
 ## Mise en ligne
 
-1. **Rends le dépôt public.** Sans ça, personne d'autre ne peut appeler `queue.yml`.
-2. Crée un projet Supabase et applique `supabase/migrations/`.
-3. Importe le dépôt dans Vercel, avec les variables `SUPABASE_URL` et `SUPABASE_SECRET_KEY`.
-4. Mets l'adresse Vercel dans `FAULTBOARD_URL`, en haut de `queue.yml`.
-5. Publie le tag `v1`. Le site refuse les résultats produits par une version non publiée.
+Le site est statique, sur Vercel. Il lit `site/data/results.json`, puis ajoute les résultats de la communauté lus dans Supabase. Aucun secret n'est à configurer : Supabase fournit sa clé à la fonction `submit`, et la clé visible dans `site/app.js` est publique et ne permet que la lecture.
 
-Si tu renommes le dépôt, change aussi `Benjamin15/faultboard` dans `queue.yml`, `api/_submission.py`, `site/` et `docs/`.
+Pour repartir de zéro ailleurs :
+
+1. Crée un projet Supabase, applique `supabase/migrations/` et déploie `supabase/functions/submit`.
+2. Remplace l'adresse et la clé publique Supabase dans `site/app.js`, `vercel.json` et `queue.yml`.
+3. Importe le dépôt dans Vercel. Il n'y a rien à compiler.
+4. Publie le tag `v1`. La fonction refuse les résultats produits par une version non publiée.
+
+Si tu renommes le dépôt, change aussi `Benjamin15/faultboard` dans `queue.yml`, `supabase/functions/submit/submission.ts`, `site/` et `docs/`.
 
 ## Développer
 
 ```bash
-pip install ruff pytest -r requirements.txt
+pip install ruff pytest
 ruff check . && ruff format --check . && pytest -q
+cd supabase/functions/submit && deno test
 ```

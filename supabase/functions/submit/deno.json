@@ -1,0 +1,6 @@
+{
+  "imports": {
+    "jose": "npm:jose@6.3.1"
+  },
+  "fmt": { "lineWidth": 110 }
+}

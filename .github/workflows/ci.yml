@@ -16,9 +16,22 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - run: pip install ruff pytest -r requirements.txt
+      - run: pip install ruff pytest
       - run: ruff check . && ruff format --check .
       - run: pytest -q
+
+  reception:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: supabase/functions/submit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: denoland/setup-deno@v2.0.5
+        with:
+          deno-version: v2.x
+      - run: deno fmt --check && deno lint && deno check index.ts
+      - run: deno test
 
   contrat:
     runs-on: ubuntu-24.04
