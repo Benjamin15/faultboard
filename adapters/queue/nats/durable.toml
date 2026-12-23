@@ -1,0 +1,25 @@
+category = "queue"
+
+[tech]
+id = "nats-jetstream-sync"
+name = "NATS JetStream"
+version = "2"
+url = "https://docs.nats.io/learn/jetstream"
+profile.en = "sync_interval: always"
+profile.fr = "sync_interval: always"
+guarantee = "at-least-once"
+notes.en = "Stream on disk, single server, every write forced to disk before the ack (sync_interval: always). A dead worker loses its tasks to the others after 5 s."
+notes.fr = "Flux sur disque, un seul serveur, chaque écriture forcée sur le disque avant l'accusé (sync_interval: always). Un worker disparu perd ses tâches au bout de 5 s."
+
+[service]
+build = "sync"
+command = ["--config", "/jetstream.conf"]
+port = 4222
+data = "/data"
+
+[adapter]
+build = "."
+
+[adapter.programs]
+produce = ["python", "produce.py"]
+consume = ["python", "consume.py"]

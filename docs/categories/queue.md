@@ -57,4 +57,10 @@ The two programs are on separate networks: they can only reach each other throug
 
 The pause before the last two tests is essential. Without it the queue is almost empty at the moment of impact, and even a queue that stores nothing on disk looks perfect.
 
+## How this repository's adapters work
+
+They all follow the official documentation of their technology, and the settings that matter are written next to each result. To keep the comparison fair, a worker takes up to 100 tasks at a time everywhere. BullMQ is the exception: it has no batches, so each worker handles 10 tasks in parallel.
+
+When the default settings lose tasks during the power cut and the vendor documents a safer one, both are measured.
+
 The reference is Postgres, with `SELECT … FOR UPDATE SKIP LOCKED`. Within a single run on GitHub, it went from 8,700 to 12,100 tasks/s: do not read anything into a throughput gap below 40%.

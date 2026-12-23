@@ -1,0 +1,25 @@
+category = "queue"
+
+[tech]
+id = "bullmq"
+name = "BullMQ"
+version = "6.9.1"
+url = "https://docs.bullmq.io"
+profile.en = "AOF log, fsync every second"
+profile.fr = "journal AOF, fsync chaque seconde"
+guarantee = "at-least-once"
+notes.en = "Redis 8 set up as BullMQ advises: AOF log written to disk every second. 10 tasks at a time per worker. A dead worker loses its tasks after 5 to 10 s (30 to 60 s by default)."
+notes.fr = "Redis 8 réglé comme le conseille BullMQ : journal AOF écrit sur disque chaque seconde. 10 tâches à la fois par worker. Un worker disparu perd ses tâches au bout de 5 à 10 s (30 à 60 s par défaut)."
+
+[service]
+image = "redis:8-alpine"
+command = ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory-policy", "noeviction"]
+port = 6379
+data = "/data"
+
+[adapter]
+build = "."
+
+[adapter.programs]
+produce = ["node", "produce.js"]
+consume = ["node", "consume.js"]

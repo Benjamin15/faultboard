@@ -13,7 +13,7 @@ import psycopg
 DSN = f"host={os.environ['FB_HOST']} port={os.environ['FB_PORT']} user=postgres password=bench"
 TAKE = """
     DELETE FROM jobs WHERE id IN (
-        SELECT id FROM jobs ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 10
+        SELECT id FROM jobs ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 100
     ) RETURNING body
 """
 IDLE_PAUSE = 0.01  # la table est interrogée toutes les 10 ms quand elle est vide

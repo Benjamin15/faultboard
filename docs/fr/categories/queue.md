@@ -57,4 +57,10 @@ Les deux programmes sont sur des réseaux séparés : ils ne peuvent se joindre 
 
 La pause avant les deux derniers tests est essentielle. Sans elle la queue est presque vide au moment du choc, et même une queue qui ne garde rien sur disque semble parfaite.
 
+## Comment fonctionnent les adaptateurs de ce dépôt
+
+Ils suivent tous la documentation officielle de leur techno, et les réglages qui comptent sont écrits à côté de chaque résultat. Pour que la comparaison soit juste, un worker prend partout jusqu'à 100 tâches à la fois. BullMQ fait exception : il n'a pas de lots, donc chaque worker traite 10 tâches en parallèle.
+
+Quand le réglage d'origine perd des tâches au courant coupé et que l'éditeur en documente un plus sûr, les deux sont mesurés.
+
 La référence est Postgres, avec `SELECT … FOR UPDATE SKIP LOCKED`. Dans un même passage chez GitHub, elle est allée de 8 700 à 12 100 tâches/s : ne tire aucune conclusion d'un écart de débit de moins de 40 %.

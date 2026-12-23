@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import secrets
+import shutil
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -146,7 +147,8 @@ class Rig:
         self.workload: Workload = category.workload(scenario, self)
 
     async def __aenter__(self) -> Rig:
-        self.logs.mkdir(parents=True, exist_ok=True)
+        shutil.rmtree(self.logs, ignore_errors=True)  # sinon les essais se mélangeraient
+        self.logs.mkdir(parents=True)
         try:
             await self._start()
         except BaseException:
@@ -287,7 +289,7 @@ class Rig:
         """Garde le journal du service : sans lui, un échec serait incompréhensible."""
         with (self.logs / "service.log").open("ab") as log:
             process = await asyncio.create_subprocess_exec(
-                "docker", "logs", "--tail", "2000", self.service_name, stdout=log, stderr=log
+                "docker", "logs", "--tail", "50000", self.service_name, stdout=log, stderr=log
             )
             await process.wait()
 

@@ -1,0 +1,37 @@
+category = "queue"
+
+[tech]
+id = "kafka"
+name = "Apache Kafka"
+version = "4.4.0"
+url = "https://kafka.apache.org"
+profile.en = "default settings, single server"
+profile.fr = "réglage d'origine, un seul serveur"
+guarantee = "at-least-once"
+notes.en = "A single server, whereas Kafka relies on several copies to lose nothing: it confirms without waiting for the disk. acks=all, 4 partitions. A dead worker loses its tasks after 6 s (45 s by default)."
+notes.fr = "Un seul serveur, alors que Kafka compte sur plusieurs copies pour ne rien perdre : il confirme sans attendre l'écriture sur le disque. acks=all, 4 partitions. Un worker disparu perd ses tâches au bout de 6 s (45 s par défaut)."
+
+[service]
+image = "apache/kafka:4.4.0"
+port = 9092
+data = "/var/lib/kafka/data"
+
+[service.env]
+KAFKA_PROCESS_ROLES = "broker,controller"
+KAFKA_NODE_ID = "1"
+KAFKA_CONTROLLER_QUORUM_VOTERS = "1@localhost:9093"
+KAFKA_LISTENERS = "PLAINTEXT://:9092,CONTROLLER://localhost:9093"
+KAFKA_ADVERTISED_LISTENERS = "PLAINTEXT://service:9092"
+KAFKA_CONTROLLER_LISTENER_NAMES = "CONTROLLER"
+KAFKA_LISTENER_SECURITY_PROTOCOL_MAP = "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT"
+KAFKA_LOG_DIRS = "/var/lib/kafka/data"
+KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR = "1"
+KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR = "1"
+KAFKA_TRANSACTION_STATE_LOG_MIN_ISR = "1"
+
+[adapter]
+build = "."
+
+[adapter.programs]
+produce = ["python", "produce.py"]
+consume = ["python", "consume.py"]

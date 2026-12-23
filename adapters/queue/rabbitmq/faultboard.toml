@@ -1,0 +1,24 @@
+category = "queue"
+
+[tech]
+id = "rabbitmq"
+name = "RabbitMQ"
+version = "4"
+url = "https://www.rabbitmq.com/docs/quorum-queues"
+profile.en = "quorum queue"
+profile.fr = "file quorum"
+guarantee = "at-least-once"
+notes.en = "Quorum queue on a single node: each message is written to disk before being confirmed. A worker receives up to 100 tasks in advance."
+notes.fr = "File quorum sur un seul nœud : chaque message est écrit sur disque avant d'être confirmé. Un worker reçoit jusqu'à 100 tâches d'avance."
+
+[service]
+image = "rabbitmq:4"
+port = 5672
+data = "/var/lib/rabbitmq"
+
+[adapter]
+build = "."
+
+[adapter.programs]
+produce = ["python", "produce.py"]
+consume = ["python", "consume.py"]

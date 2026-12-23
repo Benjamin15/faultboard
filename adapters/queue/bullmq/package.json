@@ -1,0 +1,9 @@
+{
+  "name": "faultboard-bullmq",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "bullmq": "6.9.1",
+    "ioredis": "6.2.0"
+  }
+}

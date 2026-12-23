@@ -45,7 +45,7 @@ while True:
         if time.monotonic() >= next_claim:
             handle(client.xautoclaim("jobs", GROUP, ME, CLAIM_AFTER_MS, count=100)[1])
             next_claim = time.monotonic() + 1
-        for _, entries in client.xreadgroup(GROUP, ME, {"jobs": ">"}, count=10, block=500) or []:
+        for _, entries in client.xreadgroup(GROUP, ME, {"jobs": ">"}, count=100, block=500) or []:
             handle(entries)
     except redis.RedisError as error:
         print(error, file=sys.stderr, flush=True)

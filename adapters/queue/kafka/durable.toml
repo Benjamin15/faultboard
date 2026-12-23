@@ -1,0 +1,38 @@
+category = "queue"
+
+[tech]
+id = "kafka-flush"
+name = "Apache Kafka"
+version = "4.4.0"
+url = "https://kafka.apache.org"
+profile.en = "fsync on every message, single server"
+profile.fr = "fsync à chaque message, un seul serveur"
+guarantee = "at-least-once"
+notes.en = "Writes to disk before each confirmation (log.flush.interval.messages=1). Kafka advises several copies on different servers instead. acks=all, 4 partitions. A dead worker loses its tasks after 6 s (45 s by default)."
+notes.fr = "Écrit sur le disque avant chaque confirmation (log.flush.interval.messages=1). Kafka conseille plutôt plusieurs copies sur des serveurs différents. acks=all, 4 partitions. Un worker disparu perd ses tâches au bout de 6 s (45 s par défaut)."
+
+[service]
+image = "apache/kafka:4.4.0"
+port = 9092
+data = "/var/lib/kafka/data"
+
+[service.env]
+KAFKA_PROCESS_ROLES = "broker,controller"
+KAFKA_NODE_ID = "1"
+KAFKA_CONTROLLER_QUORUM_VOTERS = "1@localhost:9093"
+KAFKA_LISTENERS = "PLAINTEXT://:9092,CONTROLLER://localhost:9093"
+KAFKA_ADVERTISED_LISTENERS = "PLAINTEXT://service:9092"
+KAFKA_CONTROLLER_LISTENER_NAMES = "CONTROLLER"
+KAFKA_LISTENER_SECURITY_PROTOCOL_MAP = "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT"
+KAFKA_LOG_DIRS = "/var/lib/kafka/data"
+KAFKA_LOG_FLUSH_INTERVAL_MESSAGES = "1"
+KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR = "1"
+KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR = "1"
+KAFKA_TRANSACTION_STATE_LOG_MIN_ISR = "1"
+
+[adapter]
+build = "."
+
+[adapter.programs]
+produce = ["python", "produce.py"]
+consume = ["python", "consume.py"]

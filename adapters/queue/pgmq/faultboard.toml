@@ -1,0 +1,25 @@
+category = "queue"
+
+[tech]
+id = "pgmq"
+name = "pgmq"
+version = "1.13.2"
+url = "https://github.com/pgmq/pgmq"
+profile.en = "default settings"
+profile.fr = "réglage d'origine"
+guarantee = "at-least-once"
+notes.en = "Postgres 18 extension, official image untouched. The server checks for new tasks every 10 ms (100 by default). A dead worker loses its tasks to the others after 5 s."
+notes.fr = "Extension Postgres 18, image officielle sans réglage. Le serveur cherche de nouvelles tâches toutes les 10 ms (100 par défaut). Un worker disparu perd ses tâches au bout de 5 s."
+
+[service]
+image = "ghcr.io/pgmq/pg18-pgmq:v1.13.2"
+port = 5432
+data = "/var/lib/postgresql"
+env = { POSTGRES_PASSWORD = "bench" }
+
+[adapter]
+build = "."
+
+[adapter.programs]
+produce = ["python", "produce.py"]
+consume = ["python", "consume.py"]

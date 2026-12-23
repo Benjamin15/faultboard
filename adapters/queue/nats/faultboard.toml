@@ -1,0 +1,25 @@
+category = "queue"
+
+[tech]
+id = "nats-jetstream"
+name = "NATS JetStream"
+version = "2"
+url = "https://docs.nats.io/learn/jetstream"
+profile.en = "default settings"
+profile.fr = "réglage d'origine"
+guarantee = "at-least-once"
+notes.en = "Stream on disk, single server, forced to disk every 2 minutes (default sync_interval). A dead worker loses its tasks to the others after 5 s."
+notes.fr = "Flux sur disque, un seul serveur, écriture forcée toutes les 2 minutes (sync_interval d'origine). Un worker disparu perd ses tâches au bout de 5 s."
+
+[service]
+image = "nats:2"
+command = ["--jetstream", "--store_dir", "/data"]
+port = 4222
+data = "/data"
+
+[adapter]
+build = "."
+
+[adapter.programs]
+produce = ["python", "produce.py"]
+consume = ["python", "consume.py"]
