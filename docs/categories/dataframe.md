@@ -61,7 +61,7 @@ Integers and texts must be exact, decimal numbers right to one part in a billion
 | Small, Medium, Large | 100,000, 1 million and 10 million rows | 3, median |
 | 19-digit identifiers | customer numbers that a floating-point number would round | 1 |
 | Sums above 32 bits | quantities up to 2 million, whose total exceeds 32 bits | 1 |
-| 1 GB of memory, 512 MB of memory | 20 million rows | 1 |
+| 1 GB of memory, 512 MB of memory | 20 million rows | 3, worst |
 
 The speed at a given size is the geometric mean over the ten questions: being twice as fast counts the same on each one. The first round is not counted.
 

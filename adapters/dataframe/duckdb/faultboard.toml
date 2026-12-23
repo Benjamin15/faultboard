@@ -8,8 +8,8 @@ url = "https://duckdb.org"
 guarantee = "exact"
 profile.en = "SQL"
 profile.fr = "SQL"
-notes.en = "An SQL engine rather than a dataframe in the strict sense, but it answers the same questions. Allowed to spill to disk."
-notes.fr = "Un moteur SQL plutôt qu'un dataframe au sens strict, mais il répond aux mêmes questions. Peut déborder sur le disque."
+notes.en = "An SQL engine rather than a dataframe in the strict sense, but it answers the same questions. Allowed to spill to disk above 60% of the memory."
+notes.fr = "Un moteur SQL plutôt qu'un dataframe au sens strict, mais il répond aux mêmes questions. Peut déborder sur le disque au-delà de 60 % de la mémoire."
 
 [adapter]
 build = ".."

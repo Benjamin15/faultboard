@@ -57,13 +57,23 @@ class RestWorkload(Workload):
             await self._redeploy(steps["connections"])
             return
         keys = ("what", "connections", "rate", "seconds", "warmup", "within")
-        reply = await self._ask(steps["do"], **{key: steps[key] for key in keys if key in steps})
+        order = self._ask(steps["do"], **{key: steps[key] for key in keys if key in steps})
+        if "per_core" in self.scenario.metrics:
+            reply, cores = await asyncio.gather(order, self._cores(steps))
+            self.metrics["per_core"] = reply["ok"] / reply["seconds"] / cores
+        else:
+            reply = await order
         self._add(reply)
         if reply["seconds"]:
             self.metrics["throughput"] = reply["ok"] / reply["seconds"]
         self.metrics |= {"p50": reply["p50_ms"], "p99": reply["p99_ms"]}
         if self.scenario.kind == "measure":
             self.metrics["memory"] = await self.stage.service_memory()
+
+    async def _cores(self, steps: dict) -> float:
+        """Les processeurs que le service occupe une fois chaud, sans déborder sur la fin."""
+        await asyncio.sleep(steps["warmup"] + 0.5)
+        return await self.stage.service_cpu(steps["seconds"] - 1)
 
     async def _redeploy(self, connections: int) -> None:
         """Arrête le service pendant qu'il répond. Ce qu'il a déjà reçu doit aboutir.
@@ -112,7 +122,14 @@ class Rest(Category):
         )
     }
     metrics = (
-        *speed_metrics(unit),
+        # Notre client sature avant les services les plus rapides : le débit brut mesurerait le client.
+        # Rapporté au processeur que le service a consommé, il ne dépend plus que du service.
+        Metric("per_core", both("Throughput per core", "Débit par cœur"), both("requests/s", "requêtes/s")),
+        # Ici le test a un plafond, qui ne dépend pas de la machine : rien à corriger par un ratio.
+        Metric(
+            "throughput", both("Throughput", "Débit"), both("requests/s", "requêtes/s"), ranked_by="value"
+        ),
+        *(metric for metric in speed_metrics(unit) if metric.id != "throughput"),
         Metric("memory", both("Memory used", "Mémoire occupée"), both("MB", "Mo"), better="lower"),
     )
     counts = (
@@ -142,7 +159,7 @@ class Rest(Category):
         ),
     )
     headlines = (
-        Headline(both("Throughput", "Débit"), "commandes", "throughput"),
+        Headline(both("Throughput per core", "Débit par cœur"), "commandes", "per_core"),
         Headline(both("Calls to a service", "Appels à un service"), "appels", "throughput"),
         Headline(both("Latency", "Latence"), "latence", "p99"),
         Headline(both("Memory", "Mémoire"), "commandes", "memory"),

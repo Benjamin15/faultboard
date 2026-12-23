@@ -20,7 +20,8 @@ def rows(series):
 
 def filter(status, start, end):
     orders = read("status", "ordered_at", "quantity", "price")
-    kept = orders[(orders["status"] == status) & orders["ordered_at"].between(start, end, inclusive="left")]
+    period = orders["ordered_at"].between(pd.Timestamp(start), pd.Timestamp(end), inclusive="left")
+    kept = orders[(orders["status"] == status) & period]
     return [len(kept), float(kept["revenue"].sum())]
 
 
@@ -71,7 +72,9 @@ def rolling(status, limit):
 
 def text(limit):
     emails = pd.read_parquet(CUSTOMERS, columns=["email"], **TYPES)["email"]
-    count = emails.str.split("@").str[1].value_counts().rename_axis("domain").reset_index(name="count")
+    count = (
+        emails.str.split("@", expand=True)[1].value_counts().rename_axis("domain").reset_index(name="count")
+    )
     best = count.sort_values(["count", "domain"], ascending=[False, True]).head(limit)
     return [[domain, int(n)] for domain, n in zip(best["domain"], best["count"], strict=True)]
 

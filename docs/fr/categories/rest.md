@@ -46,8 +46,8 @@ Règle ton service comme en production : nombre de processus, pas de mode debug,
 
 | Test | Charge | Passages |
 |---|---|---|
-| Commandes | 64 clients, une commande après l'autre, pendant 8 s | 3, médiane |
-| Appels à un service | 256 clients demandent des produits, l'autre service met 50 ms | 3, médiane |
+| Commandes | 64 clients, une commande après l'autre, pendant 8 s. Le débit est divisé par le nombre de cœurs que le service occupe | 3, médiane |
+| Appels à un service | 256 clients demandent des produits, l'autre service met 50 ms. L'idéal est donc de 5 120 requêtes par seconde | 3, médiane |
 | Latence | 500 commandes par seconde pendant 10 s | 3, médiane |
 | 1 000 clients d'un coup | chacun envoie une commande, avec une réponse en moins de 5 s | 3, le pire |
 | Dépendance lente | 300 requêtes attendent un service qui met 8 s. Les commandes ordinaires doivent quand même avoir une réponse en moins de 1 s | 3, le pire |
@@ -55,6 +55,8 @@ Règle ton service comme en production : nombre de processus, pas de mode debug,
 | Redéploiement | SIGTERM pendant 8 requêtes, qui doivent toutes aboutir | 3, le pire |
 
 Le service tourne en charge pendant 10 secondes avant chaque mesure et la plupart des épreuves : sinon, on jugerait surtout le démarrage des technos qui compilent leur code en cours de route, comme Java.
+
+**Pourquoi un débit par cœur ?** Notre client atteint sa limite avant les services les plus rapides : le débit brut mesurait le client, et mettait ces technos à égalité. Rapporté au temps de processeur que le service consomme, le résultat ne dépend plus que du service.
 
 Le service et le client sont sur des processeurs séparés. Un client se reconnecte toutes les 50 requêtes : avec des connexions éternelles, toutes ouvertes au même instant, le même serveur pouvait donner des résultats du simple au triple, selon la façon dont ses processus se les étaient partagées.
 

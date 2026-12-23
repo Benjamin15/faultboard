@@ -4,9 +4,10 @@ import duckdb
 from loop import CUSTOMERS, ORDERS, ORDERS_CSV, serve
 
 db = duckdb.connect()
-# DuckDB peut déborder sur le disque, à condition de savoir où et à partir de quand.
+# DuckDB peut déborder sur le disque, à condition de savoir où et à partir de quand. Sa documentation
+# conseille 50 à 60 % de la mémoire quand le système risque de tuer le processus.
 db.execute("SET temp_directory = '/scratch'")
-db.execute(f"SET memory_limit = '{int(int(os.environ['FB_MEMORY_MB']) * 0.8)}MB'")  # 80 %, comme d'origine
+db.execute(f"SET memory_limit = '{int(int(os.environ['FB_MEMORY_MB']) * 0.6)}MB'")
 
 
 def rows(sql, *values):

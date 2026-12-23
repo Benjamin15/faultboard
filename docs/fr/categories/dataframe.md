@@ -61,7 +61,7 @@ Les entiers et les textes doivent être exacts, les nombres à virgule justes à
 | Petit, Moyen, Grand | 100 000, 1 million et 10 millions de lignes | 3, médiane |
 | Identifiants à 19 chiffres | des numéros de client qu'un nombre à virgule arrondirait | 1 |
 | Sommes au-delà de 32 bits | des quantités jusqu'à 2 millions, dont le total dépasse 32 bits | 1 |
-| 1 Go de mémoire, 512 Mo de mémoire | 20 millions de lignes | 1 |
+| 1 Go de mémoire, 512 Mo de mémoire | 20 millions de lignes | 3, le pire |
 
 La vitesse à une taille donnée est la moyenne géométrique sur les dix questions : aller deux fois plus vite compte autant sur chacune. Le premier tour n'est pas compté.
 

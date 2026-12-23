@@ -185,11 +185,25 @@ def _anomalies(specs: Iterable[Count], run: Run) -> list[str]:
     ]
 
 
-async def _measure(say: Callable[[str], None], category: Category, manifest: Manifest, *args) -> Run:
+def _last_errors(logs: Path) -> str:
+    """La fin de chaque journal : c'est là que se trouve l'explication."""
+    tails = {log.stem: log.read_text(errors="replace")[-1200:].strip() for log in sorted(logs.glob("*.log"))}
+    return "".join(f"\nLast errors of {name}:\n{tail}" for name, tail in tails.items() if tail)
+
+
+async def _measure(
+    say: Callable[[str], None],
+    category: Category,
+    manifest: Manifest,
+    images: dict[str, str],
+    scenario: Scenario,
+    logs: Path,
+) -> Run:
     """Une vitesse obtenue avec des pertes ou des réponses fausses n'en est pas une."""
-    run = await _attempt(say, category, manifest, *args)
+    run = await _attempt(say, category, manifest, images, scenario, logs)
     if problems := _anomalies((spec for spec in category.counts if spec.bad), run):
-        raise BenchError(f"{manifest.name}: nothing was broken on purpose, yet {', '.join(problems)}")
+        problem = f"{manifest.name}: nothing was broken on purpose, yet {', '.join(problems)}"
+        raise BenchError(problem + _last_errors(logs))
     return run
 
 
@@ -203,7 +217,8 @@ async def check(category: Category, manifest: Manifest, logs: Path) -> str:
     if run.restarts:
         problems.append(f"{run.restarts} crash(es) (see {logs})")
     if problems:
-        raise BenchError("Contract broken, without any fault: " + ", ".join(problems))
+        problem = f"Contract broken, without any fault: {', '.join(problems)}"
+        raise BenchError(problem + _last_errors(logs / scenario.id))
     if not scenario.units:
         return "no anomaly"
     return f"{scenario.units} of {scenario.units} {pick(category.unit.many)}"

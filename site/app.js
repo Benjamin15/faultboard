@@ -92,6 +92,8 @@ function find(entry, headline) {
   return metric && { ...metric, runs: scenario.runs };
 }
 const score = (metric) => (metric.ranked_by === "ratio" ? metric.value / metric.reference : metric.value);
+/** Deux décimales sous 1 : « 0,0× » ne dirait rien. */
+const ratio = (metric, digits = score(metric) < 1 ? 2 : 1) => `${number(score(metric), digits)}×`;
 
 /** Les façons de classer une catégorie : la résistance, puis ses propres critères. */
 function sortsOf(entries) {
@@ -224,7 +226,7 @@ function figure(entry, headline) {
     : "";
   return el("div", {},
     el("dt", { textContent: pick(headline.label) }),
-    el("dd", {}, relative ? `${number(score(metric), 1)}×` : withUnit(metric.value, metric),
+    el("dd", {}, relative ? ratio(metric) : withUnit(metric.value, metric),
       el("small", { textContent: relative && !range ? withUnit(metric.value, metric) : range })));
 }
 
@@ -238,7 +240,7 @@ function breakdown(entry) {
   const shared = [...rows.values()].filter((metrics) => measures.length > 1 && metrics.length === measures.length);
   if (!shared.length) return null;
   const cell = (metric) => el("td", {}, withUnit(metric.value, metric),
-    metric.ranked_by === "ratio" ? el("small", { textContent: `${number(score(metric), 2)}×` }) : null);
+    metric.ranked_by === "ratio" ? el("small", { textContent: ratio(metric, 2) }) : null);
   return el("div", { className: "breakdown" },
     el("h3", { textContent: ui.times }),
     el("table", {},

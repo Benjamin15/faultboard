@@ -21,7 +21,7 @@ from pathlib import Path
 
 from .category import Category, Fault, Tool, Workload
 from .disk import Disk
-from .docker import docker, prepare
+from .docker import cpu_used, docker, prepare
 from .manifest import Image, Manifest
 from .scenario import Scenario
 
@@ -356,6 +356,9 @@ class Rig:
     async def service_memory(self) -> float:
         usage = await docker("stats", "--no-stream", "--format", "{{.MemUsage}}", self.service_name)
         return _megabytes(usage.split("/")[0])
+
+    async def service_cpu(self, seconds: float) -> float:
+        return await cpu_used(self.service_name, seconds)
 
     def write(self, role: str, lines: list[str], index: int = 0) -> None:
         self.programs[role][index].write(lines)

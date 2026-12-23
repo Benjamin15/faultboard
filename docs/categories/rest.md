@@ -46,8 +46,8 @@ Configure your service as you would in production: number of processes, no debug
 
 | Test | Load | Runs |
 |---|---|---|
-| Orders | 64 clients, one order after the other, for 8 s | 3, median |
-| Calls to a service | 256 clients ask for products, the other service takes 50 ms | 3, median |
+| Orders | 64 clients, one order after the other, for 8 s. The rate is divided by the number of cores the service keeps busy | 3, median |
+| Calls to a service | 256 clients ask for products, the other service takes 50 ms. The ideal is therefore 5,120 requests per second | 3, median |
 | Latency | 500 orders per second for 10 s | 3, median |
 | 1,000 clients at once | each sends one order, answered in less than 5 s | 3, the worst |
 | Slow dependency | 300 requests wait for a service that takes 8 s. Ordinary orders must still be answered in less than 1 s | 3, the worst |
@@ -55,6 +55,8 @@ Configure your service as you would in production: number of processes, no debug
 | Redeployment | SIGTERM during 8 requests, which must all succeed | 3, the worst |
 
 The service runs under load for 10 seconds before every measure and most trials: otherwise we would mostly judge the start-up of technologies that compile their code on the fly, like Java.
+
+**Why a rate per core?** Our client reaches its limit before the fastest services do: the raw rate measured the client, and put those technologies level. Divided by the processor time the service consumes, the result depends on the service alone.
 
 The service and the client run on separate cores. A client reconnects every 50 requests: with eternal connections all opened at the same instant, the same server could give results three times apart, depending on how its processes had shared them.
 

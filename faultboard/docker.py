@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import os
+import re
 import shlex
 
 from .manifest import Image
@@ -37,3 +39,26 @@ async def prepare(image: Image, tag: str) -> str:
         "build", "-q", *extra, "-t", tag, "-f", str(image.build / image.dockerfile), str(image.build)
     )
     return tag
+
+
+async def cpu_used(container: str, seconds: float) -> float:
+    """Nombre de processeurs occupés en moyenne. `docker stats` en donne une mesure par seconde."""
+    process = await asyncio.create_subprocess_exec(
+        "docker", "stats", "--format", "{{.CPUPerc}}", container, stdout=asyncio.subprocess.PIPE
+    )
+    output = b""
+    try:
+        async with asyncio.timeout(seconds):
+            while chunk := await process.stdout.read(4096):
+                output += chunk
+    except TimeoutError:
+        pass
+    finally:
+        with contextlib.suppress(ProcessLookupError):
+            process.kill()
+        await process.wait()
+    samples = [float(value) for value in re.findall(rb"([0-9.]+)%", output)]
+    if len(samples) < 2:
+        raise DockerError(f"docker stats gave no processor usage for {container}")
+    # Le premier relevé couvre un instant trop court pour vouloir dire quelque chose.
+    return sum(samples[1:]) / len(samples[1:]) / 100

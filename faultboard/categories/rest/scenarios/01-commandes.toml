@@ -1,10 +1,10 @@
 id = "commandes"
 title.en = "Orders"
 title.fr = "Commandes"
-description.en = "64 clients send JSON orders one after the other. The service checks them and answers with the total."
-description.fr = "64 clients envoient des commandes JSON l'une après l'autre. Le service les valide et répond avec le total."
+description.en = "64 clients send JSON orders one after the other. The service checks them and answers with the total. The rate is divided by the number of cores the service keeps busy."
+description.fr = "64 clients envoient des commandes JSON l'une après l'autre. Le service les valide et répond avec le total. Le débit est divisé par le nombre de cœurs que le service occupe."
 kind = "measure"
-metrics = ["throughput", "memory"]
+metrics = ["per_core", "memory"]
 
 [options]
 do = "load"

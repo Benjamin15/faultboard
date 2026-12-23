@@ -31,10 +31,13 @@ class Stage:
     async def service_memory(self):
         return 42.0
 
+    async def service_cpu(self, seconds):
+        return 0.5
 
-def play(kind="trial", options=None, **anomalies):
+
+def play(kind="trial", options=None, metrics=(), **anomalies):
     stage = Stage(**anomalies)
-    stage.workload = RestWorkload(Scenario("essai", "", "", kind, options=options), stage)
+    stage.workload = RestWorkload(Scenario("essai", "", "", kind, options=options, metrics=metrics), stage)
     asyncio.run(stage.workload.play())
     return stage.workload.outcome(0.0, None), stage.log
 
@@ -42,6 +45,12 @@ def play(kind="trial", options=None, **anomalies):
 def test_une_mesure_donne_un_debit_et_une_memoire():
     outcome, _ = play("measure", {"do": "load", "what": "orders", "connections": 4, "seconds": 2})
     assert outcome.metrics == {"throughput": 2.5, "p50": 1, "p99": 3, "memory": 42.0}
+
+
+def test_le_debit_par_coeur_divise_par_le_processeur_consomme():
+    options = {"do": "load", "what": "orders", "connections": 4, "seconds": 2, "warmup": 0}
+    outcome, _ = play("measure", options, metrics=("per_core",))
+    assert outcome.metrics["per_core"] == 5.0
 
 
 @pytest.mark.parametrize("anomaly", ["lost", "wrong", "late", "accepted"])

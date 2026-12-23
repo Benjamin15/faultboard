@@ -105,6 +105,9 @@ class Stage(Protocol):
     async def service_memory(self) -> float:
         """Mémoire occupée par le service en ce moment, en Mo."""
 
+    async def service_cpu(self, seconds: float) -> float:
+        """Nombre de processeurs occupés par le service, en moyenne, pendant les secondes qui viennent."""
+
 
 class Workload(ABC):
     """La charge d'un passage : elle parle aux programmes et tient les comptes.
