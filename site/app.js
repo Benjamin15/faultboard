@@ -143,7 +143,10 @@ function verdict(scenario) {
 function figure(entry, headline) {
   const metric = find(entry, headline);
   const relative = metric.ranked_by === "ratio";
-  const range = metric.runs > 1 ? `de ${number(metric.low, metric.digits)} à ${withUnit(metric.high, metric)}` : "";
+  const low = number(metric.low, metric.digits);
+  const range = metric.runs > 1 && low !== number(metric.high, metric.digits)
+    ? `de ${low} à ${withUnit(metric.high, metric)}`
+    : "";
   return el("div", {},
     el("dt", { textContent: relative ? `${headline.label} face à ${entry.reference}` : headline.label }),
     el("dd", {}, relative ? `${number(score(metric), 1)}×` : withUnit(metric.value, metric),
@@ -274,13 +277,13 @@ async function start() {
   document.getElementById("board-title").textContent = lists.length > 1 ? "Classement" : lists[0][0].category.name;
   show(lists[0]);
 
-  const verified = entries.find((entry) => !entry.source);
-  if (verified) {
-    const { machine, measured_at: date } = verified;
+  const verified = entries.filter((entry) => !entry.source);
+  if (verified.length) {
+    const machines = new Set(verified.map(({ machine }) => `${machine.cpu}, ${machine.cores} cœurs`));
+    const latest = new Date(Math.max(...verified.map((entry) => Date.parse(entry.measured_at))));
     document.getElementById("machine").textContent =
-      `Les résultats vérifiés viennent d'une machine à ${machine.cores} cœurs (${machine.cpu}), le `
-      + `${new Date(date).toLocaleDateString("fr-CA", { dateStyle: "long" })}. Pour la vitesse, seul le ratio compte : `
-      + "la techno de référence est toujours mesurée sur la même machine, juste après.";
+      `Résultats vérifiés du ${latest.toLocaleDateString("fr-CA", { dateStyle: "long" })}. `
+      + `${machines.size > 1 ? "Machines" : "Machine"} : ${[...machines].join(" ; ")}.`;
   }
 }
 

@@ -1,0 +1,528 @@
+{
+ "schema": 1,
+ "harness": "0.2.0",
+ "category": {
+  "id": "queue",
+  "name": "Files de tâches",
+  "tagline": "On compte les tâches acceptées qui ne ressortent jamais.",
+  "unit": {
+   "one": "tâche",
+   "many": "tâches"
+  },
+  "headlines": [
+   {
+    "label": "Débit",
+    "scenario": "debit",
+    "metric": "throughput"
+   },
+   {
+    "label": "Latence",
+    "scenario": "latence",
+    "metric": "p50"
+   }
+  ]
+ },
+ "tech": {
+  "id": "postgres-skip-locked",
+  "name": "Postgres (SKIP LOCKED)",
+  "version": "18",
+  "url": "https://www.postgresql.org/docs/current/sql-select.html",
+  "profile": "réglage d'origine",
+  "notes": "Une simple table, interrogée toutes les 10 ms. C'est la queue de référence des ratios.",
+  "guarantee": "au moins une fois"
+ },
+ "reference": "Postgres (SKIP LOCKED)",
+ "complete": true,
+ "kept": 5,
+ "faults": 5,
+ "suspect": false,
+ "scenarios": [
+  {
+   "id": "debit",
+   "title": "Débit",
+   "short": "Débit",
+   "description": "20 000 tâches envoyées d'un coup : combien en ressort-il par seconde ?",
+   "kind": "measure",
+   "runs": 3,
+   "metrics": [
+    {
+     "id": "throughput",
+     "label": "Débit",
+     "unit": "tâches/s",
+     "better": "higher",
+     "digits": 0,
+     "ranked_by": "ratio",
+     "value": 12016.104,
+     "low": 8703.669,
+     "high": 12086.132,
+     "reference": 12016.104
+    }
+   ]
+  },
+  {
+   "id": "latence",
+   "title": "Latence",
+   "short": "Latence",
+   "description": "200 tâches par seconde : combien de temps entre l'envoi et le traitement ?",
+   "kind": "measure",
+   "runs": 3,
+   "metrics": [
+    {
+     "id": "p50",
+     "label": "Latence médiane",
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 5.564,
+     "low": 4.923,
+     "high": 5.664,
+     "reference": 5.564
+    },
+    {
+     "id": "p99",
+     "label": "Latence au 99e centile",
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 15.447,
+     "low": 11.538,
+     "high": 18.828,
+     "reference": 15.447
+    }
+   ]
+  },
+  {
+   "id": "reseau-muet-2s",
+   "title": "Réseau muet 2 s",
+   "short": "Réseau muet 2 s",
+   "description": "Plus un octet ne passe pendant 2 secondes, puis tout repart. Les connexions restent ouvertes.",
+   "kind": "fault",
+   "runs": 3,
+   "fault": "network_stall",
+   "kept": true,
+   "counts": [
+    {
+     "id": "lost",
+     "one": "tâche perdue",
+     "many": "tâches perdues",
+     "bad": true,
+     "value": 0
+    },
+    {
+     "id": "duplicates",
+     "one": "doublon",
+     "many": "doublons",
+     "bad": false,
+     "value": 0
+    },
+    {
+     "id": "refused",
+     "one": "tâche jamais acceptée",
+     "many": "tâches jamais acceptées",
+     "bad": false,
+     "value": 0
+    },
+    {
+     "id": "unknown",
+     "one": "ligne inattendue",
+     "many": "lignes inattendues",
+     "bad": false,
+     "value": 0
+    }
+   ],
+   "recovery_s": 0.05,
+   "restarts": 0,
+   "bypassed": 0,
+   "timeline": {
+    "step_s": 0.5,
+    "done": [
+     99,
+     101,
+     98,
+     99,
+     103,
+     98,
+     0,
+     0,
+     0,
+     2,
+     500,
+     99,
+     101,
+     100,
+     100,
+     99,
+     1,
+     0,
+     0
+    ],
+    "total": 1600,
+    "rate": 200,
+    "fault_start_s": 3.0,
+    "fault_end_s": 5.0
+   }
+  },
+  {
+   "id": "reseau-muet-30s",
+   "title": "Réseau muet 30 s",
+   "short": "Réseau muet 30 s",
+   "description": "Même panne, mais assez longue pour dépasser les délais d'attente habituels.",
+   "kind": "fault",
+   "runs": 1,
+   "fault": "network_stall",
+   "kept": true,
+   "counts": [
+    {
+     "id": "lost",
+     "one": "tâche perdue",
+     "many": "tâches perdues",
+     "bad": true,
+     "value": 0
+    },
+    {
+     "id": "duplicates",
+     "one": "doublon",
+     "many": "doublons",
+     "bad": false,
+     "value": 0
+    },
+    {
+     "id": "refused",
+     "one": "tâche jamais acceptée",
+     "many": "tâches jamais acceptées",
+     "bad": false,
+     "value": 0
+    },
+    {
+     "id": "unknown",
+     "one": "ligne inattendue",
+     "many": "lignes inattendues",
+     "bad": false,
+     "value": 0
+    }
+   ],
+   "recovery_s": 0.57,
+   "restarts": 0,
+   "bypassed": 0,
+   "timeline": {
+    "step_s": 0.5,
+    "done": [
+     99,
+     101,
+     99,
+     100,
+     99,
+     100,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     5241,
+     959,
+     100,
+     99,
+     101,
+     100,
+     1,
+     0,
+     0
+    ],
+    "total": 7200,
+    "rate": 200,
+    "fault_start_s": 3.0,
+    "fault_end_s": 33.0
+   }
+  },
+  {
+   "id": "connexions-coupees",
+   "title": "Connexions coupées",
+   "short": "Connexions coupées",
+   "description": "Toutes les connexions sont fermées brutalement, et refusées pendant 5 secondes.",
+   "kind": "fault",
+   "runs": 3,
+   "fault": "network_reset",
+   "kept": true,
+   "counts": [
+    {
+     "id": "lost",
+     "one": "tâche perdue",
+     "many": "tâches perdues",
+     "bad": true,
+     "value": 0
+    },
+    {
+     "id": "duplicates",
+     "one": "doublon",
+     "many": "doublons",
+     "bad": false,
+     "value": 2
+    },
+    {
+     "id": "refused",
+     "one": "tâche jamais acceptée",
+     "many": "tâches jamais acceptées",
+     "bad": false,
+     "value": 0
+    },
+    {
+     "id": "unknown",
+     "one": "ligne inattendue",
+     "many": "lignes inattendues",
+     "bad": false,
+     "value": 0
+    }
+   ],
+   "recovery_s": 0.19,
+   "restarts": 0,
+   "bypassed": 0,
+   "timeline": {
+    "step_s": 0.5,
+    "done": [
+     99,
+     101,
+     99,
+     101,
+     98,
+     101,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1101,
+     99,
+     101,
+     99,
+     100,
+     101,
+     0,
+     0
+    ],
+    "total": 2200,
+    "rate": 200,
+    "fault_start_s": 3.0,
+    "fault_end_s": 8.0
+   }
+  },
+  {
+   "id": "worker-tue",
+   "title": "Worker tué",
+   "short": "Worker tué",
+   "description": "Un des deux workers est tué en plein travail. Sa tâche est-elle confiée à l'autre ?",
+   "kind": "fault",
+   "runs": 3,
+   "fault": "program_kill",
+   "kept": true,
+   "counts": [
+    {
+     "id": "lost",
+     "one": "tâche perdue",
+     "many": "tâches perdues",
+     "bad": true,
+     "value": 0
+    },
+    {
+     "id": "duplicates",
+     "one": "doublon",
+     "many": "doublons",
+     "bad": false,
+     "value": 0
+    },
+    {
+     "id": "refused",
+     "one": "tâche jamais acceptée",
+     "many": "tâches jamais acceptées",
+     "bad": false,
+     "value": 0
+    },
+    {
+     "id": "unknown",
+     "one": "ligne inattendue",
+     "many": "lignes inattendues",
+     "bad": false,
+     "value": 0
+    }
+   ],
+   "recovery_s": 0.08,
+   "restarts": 0,
+   "bypassed": 0,
+   "timeline": {
+    "step_s": 0.5,
+    "done": [
+     38,
+     40,
+     40,
+     40,
+     40,
+     40,
+     25,
+     25,
+     24,
+     25,
+     25,
+     25,
+     24,
+     25,
+     25,
+     25,
+     24,
+     25,
+     25,
+     24,
+     25,
+     25,
+     6,
+     0,
+     0
+    ],
+    "total": 640,
+    "rate": 80,
+    "fault_start_s": 3.07,
+    "fault_end_s": 3.07
+   }
+  },
+  {
+   "id": "queue-tuee",
+   "title": "Queue tuée",
+   "short": "Queue tuée",
+   "description": "Les workers font une pause d'une seconde, puis la queue est tuée (kill -9) et relancée 3 secondes plus tard. Les tâches en attente survivent-elles ?",
+   "kind": "fault",
+   "runs": 3,
+   "fault": "service_kill",
+   "kept": true,
+   "counts": [
+    {
+     "id": "lost",
+     "one": "tâche perdue",
+     "many": "tâches perdues",
+     "bad": true,
+     "value": 0
+    },
+    {
+     "id": "duplicates",
+     "one": "doublon",
+     "many": "doublons",
+     "bad": false,
+     "value": 1
+    },
+    {
+     "id": "refused",
+     "one": "tâche jamais acceptée",
+     "many": "tâches jamais acceptées",
+     "bad": false,
+     "value": 0
+    },
+    {
+     "id": "unknown",
+     "one": "ligne inattendue",
+     "many": "lignes inattendues",
+     "bad": false,
+     "value": 0
+    }
+   ],
+   "recovery_s": 0.28,
+   "restarts": 0,
+   "bypassed": 0,
+   "timeline": {
+    "step_s": 0.5,
+    "done": [
+     99,
+     99,
+     101,
+     99,
+     101,
+     100,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     898,
+     101,
+     99,
+     99,
+     2,
+     0,
+     0
+    ],
+    "total": 1800,
+    "rate": 200,
+    "fault_start_s": 4.11,
+    "fault_end_s": 7.11
+   }
+  }
+ ],
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) 6973P-C",
+  "cores": 4,
+  "system": "Linux 7.0.0-1020-azure",
+  "docker": "28.0.4"
+ },
+ "measured_at": "2026-12-23T13:38:30+00:00"
+}

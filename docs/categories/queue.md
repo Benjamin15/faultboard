@@ -54,4 +54,4 @@ Les deux programmes sont sur des réseaux séparés : ils ne peuvent se joindre 
 
 La pause avant « queue tuée » est essentielle. Sans elle la queue est presque vide au moment du choc, et même une queue qui ne garde rien sur disque semble parfaite.
 
-La référence est Postgres, avec `SELECT … FOR UPDATE SKIP LOCKED`. D'un essai à l'autre, sur une machine à 2 cœurs, elle est passée d'environ 5 000 à 9 300 tâches/s : un écart de débit de moins de 25 % n'est pas significatif.
+La référence est Postgres, avec `SELECT … FOR UPDATE SKIP LOCKED`. Dans un même passage chez GitHub, elle est allée de 8 700 à 12 100 tâches/s : ne tire aucune conclusion d'un écart de débit de moins de 40 %.

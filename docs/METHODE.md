@@ -29,6 +29,8 @@ Chaque panne est répétée, et c'est le **pire** passage qui compte.
 
 Une vitesse dépend de la machine, et celles de GitHub ne sont pas toutes égales. Chaque catégorie a donc une techno de référence, mesurée juste après chaque passage sur la même machine, et le classement utilise le **ratio**. Les chiffres qui ne dépendent pas de la machine, comme un taux d'erreur, sont comparés tels quels.
 
+Le ratio corrige l'essentiel, pas tout : une techno peut mieux profiter d'un processeur que la référence. Lis un classement de vitesse comme un ordre de grandeur.
+
 On garde la médiane de plusieurs passages, et on affiche la fourchette.
 
 ## Ce que ça ne dit pas
