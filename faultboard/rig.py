@@ -49,6 +49,14 @@ def _megabytes(size: str) -> float:
     return float(number) * {"": 1 / 1024**2, "k": 1 / 1024, "m": 1, "g": 1024}[unit.lower()]
 
 
+# Un client qui se reconnecte sans cesse épuise les 28 000 ports d'origine en moins d'une minute, et
+# ses échecs ressembleraient à des requêtes perdues par le service. On élargit la plage, et on permet
+# de reprendre un port libéré depuis une seconde.
+CLIENT_PORTS = (
+    "--sysctl", "net.ipv4.ip_local_port_range=1024 65535", "--sysctl", "net.ipv4.tcp_tw_reuse=1",
+)  # fmt: skip
+
+
 class BenchError(RuntimeError):
     """Le test n'a pas pu aller au bout (à distinguer d'une techno qui échoue au test)."""
 
@@ -314,6 +322,7 @@ class Rig:
         flags = [*_memory(PROGRAM_MEMORY)]
         flags += ["--cpuset-cpus", self.cpus[1]] if self.cpus else []
         network = f"{self.run}-{name}" if tool.place == "client" else f"{self.run}-back"
+        flags += CLIENT_PORTS if tool.place == "client" else []
         flags += ["--network-alias", name]
         env = self.workload.tool_env(name) | self._address()
         return self._container(name, 0, flags, env, self.images.tools[name], tool.command, network)

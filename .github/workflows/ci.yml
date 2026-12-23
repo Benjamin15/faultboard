@@ -10,6 +10,10 @@ on:
         description: Tous les scénarios et toutes les répétitions, pour rafraîchir les résultats vérifiés
         type: boolean
         default: false
+      filtre:
+        description: Ne mesurer que les manifestes dont le chemin contient ce texte, par exemple « /rest/ »
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -33,7 +37,11 @@ jobs:
       - run: pytest -q
       - name: Trouver toutes les technos du dépôt
         id: list
-        run: echo "manifests=$(python -m faultboard list --json)" >> "$GITHUB_OUTPUT"
+        env:
+          FILTRE: ${{ inputs.filtre }}
+        run: |
+          manifests=$(python -m faultboard list --json | jq -c --arg text "$FILTRE" 'map(select(contains($text)))')
+          echo "manifests=$manifests" >> "$GITHUB_OUTPUT"
 
   reception:
     runs-on: ubuntu-24.04
