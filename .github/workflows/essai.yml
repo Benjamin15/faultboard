@@ -1,0 +1,20 @@
+name: Essai temporaire
+on:
+  push:
+    branches: [ouverture]
+permissions:
+  contents: read
+jobs:
+  courant:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        essai: [1, 2, 3, 4, 5, 6]
+        techno: [pgmq, postgres]
+    steps:
+      - uses: actions/checkout@v7
+      - run: PYTHONPATH=. python3 essai/courant.py adapters/queue/${{ matrix.techno }} 14
+      - if: always()
+        run: sudo dmesg | tail -40; losetup -a; df -h /
