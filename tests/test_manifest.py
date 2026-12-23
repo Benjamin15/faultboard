@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from faultboard import categories
-from faultboard.manifest import ManifestError, load
+from faultboard.manifest import ManifestError, is_manifest, load
 from faultboard.scenario import load as load_scenario
 
 ROOT = Path(__file__).parent.parent
@@ -71,7 +71,7 @@ def test_les_erreurs_disent_quoi_corriger(tmp_path, before, after, message):
 
 def test_les_manifestes_du_depot_sont_valides():
     paths = [*ROOT.glob("adapters/*/*/*.toml"), *ROOT.glob("examples/*/faultboard.toml")]
-    keys = [(m.category, m.id) for m in map(read, paths)]
+    keys = [(m.category, m.id) for m in map(read, filter(is_manifest, paths))]
     assert len(keys) >= 4 and len(set(keys)) == len(keys)
 
 

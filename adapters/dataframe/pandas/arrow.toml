@@ -1,0 +1,19 @@
+category = "dataframe"
+
+[tech]
+id = "pandas-arrow"
+name = "pandas"
+version = "3.1.2"
+url = "https://pandas.pydata.org"
+guarantee = "exact"
+profile.en = "Arrow types"
+profile.fr = "types Arrow"
+notes.en = "Same code with dtype_backend='pyarrow': an integer column with missing values keeps its integers."
+notes.fr = "Même code avec dtype_backend='pyarrow' : une colonne d'entiers avec des valeurs manquantes garde ses entiers."
+
+[adapter]
+build = ".."
+dockerfile = "pandas/Dockerfile"
+
+[adapter.programs]
+query = ["env", "PANDAS_DTYPES=pyarrow", "python", "main.py"]

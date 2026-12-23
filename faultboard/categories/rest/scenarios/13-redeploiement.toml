@@ -1,0 +1,10 @@
+id = "redeploiement"
+title.en = "Redeployment"
+title.fr = "Redéploiement"
+description.en = "The service is asked to stop (SIGTERM) while it is handling 8 requests. Does it finish them before leaving?"
+description.fr = "On demande au service de s'arrêter (SIGTERM) pendant qu'il traite 8 requêtes. Les termine-t-il avant de partir ?"
+kind = "trial"
+
+[options]
+do = "redeploy"
+connections = 8

@@ -1,0 +1,19 @@
+category = "dataframe"
+
+[tech]
+id = "pyarrow"
+name = "PyArrow"
+version = "27.0.0"
+url = "https://arrow.apache.org/docs/python"
+guarantee = "exact"
+profile.en = "Acero engine"
+profile.fr = "moteur Acero"
+notes.en = "The columnar library many others are built on, used directly. Filters are applied while reading."
+notes.fr = "La librairie en colonnes sur laquelle beaucoup d'autres s'appuient, utilisée directement. Les filtres s'appliquent à la lecture."
+
+[adapter]
+build = ".."
+dockerfile = "pyarrow/Dockerfile"
+
+[adapter.programs]
+query = ["python", "main.py"]

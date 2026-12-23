@@ -2,7 +2,7 @@
 
 [Version française](fr/METHODE.md)
 
-This applies to every category. Each one also describes what it counts and its tests, for example [task queues](categories/queue.md).
+This applies to every category. Each one also describes what it counts and its tests: [task queues](categories/queue.md), [REST APIs](categories/rest.md), [dataframes](categories/dataframe.md).
 
 ## The principle
 
@@ -27,6 +27,8 @@ The bench also checks that nothing comes through while the technology is unreach
 | `program_kill` | `kill -9` on one of the author's programs |
 
 Each fault is repeated, and the **worst** run is the one that counts.
+
+Some tests inject nothing at a precise moment: they impose harsh conditions from start to finish, like little memory or hundreds of slow clients. The same rule applies to them, a single failure is enough.
 
 ### Why cut the power
 

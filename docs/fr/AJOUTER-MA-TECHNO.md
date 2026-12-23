@@ -11,10 +11,14 @@ Elle dit quels petits programmes écrire, et quelles promesses tu peux annoncer.
 | Catégorie | Pour | Contrat |
 |---|---|---|
 | `queue` | files de tâches, courtiers de messages | [files de tâches](categories/queue.md) |
+| `rest` | frameworks web | [API REST](categories/rest.md) |
+| `dataframe` | librairies de dataframes, moteurs de requêtes locaux | [dataframes](categories/dataframe.md) |
 
 La tienne n'existe pas encore ? Il faut d'abord [la créer](CREER-UNE-CATEGORIE.md), cette fois dans ce dépôt.
 
 ## 2. Écrire les programmes
+
+Certaines catégories, comme les API REST, les fournissent : passe directement à l'étape 3.
 
 Ils font le lien entre le banc et ta techno, dans le langage de ton choix. Le banc leur parle uniquement par l'entrée et la sortie standard, avec les lignes décrites dans le contrat de la catégorie.
 
@@ -88,7 +92,7 @@ on:
   workflow_dispatch:
 jobs:
   bench:
-    uses: Benjamin15/faultboard/.github/workflows/bench.yml@v2
+    uses: Benjamin15/faultboard/.github/workflows/bench.yml@v3
     with:
       manifest: faultboard.toml
       language: fr            # langue du rapport

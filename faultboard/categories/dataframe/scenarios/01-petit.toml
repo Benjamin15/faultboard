@@ -1,0 +1,13 @@
+id = "petit"
+title.en = "Small"
+title.fr = "Petit"
+description.en = "100,000 rows, about 2 MB on disk."
+description.fr = "100 000 lignes, environ 2 Mo sur le disque."
+kind = "measure"
+repeats = 3
+memory = "6g"
+
+[options]
+rows = 100_000
+warmup = 2
+rounds = 8

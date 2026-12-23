@@ -1,0 +1,13 @@
+id = "moyen"
+title.en = "Medium"
+title.fr = "Moyen"
+description.en = "1 million rows, about 20 MB on disk."
+description.fr = "1 million de lignes, environ 20 Mo sur le disque."
+kind = "measure"
+repeats = 3
+memory = "6g"
+
+[options]
+rows = 1_000_000
+warmup = 1
+rounds = 5

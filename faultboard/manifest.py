@@ -51,7 +51,7 @@ class Manifest:
     profile: Text
     notes: Text
     service: Service | None
-    adapter: Image
+    adapter: Image | None  # absent quand la catégorie fournit elle-même les programmes
     programs: dict[str, tuple[str, ...]] = field(hash=False)
 
 
@@ -67,7 +67,7 @@ def load(path: str | Path) -> Manifest:
     except tomllib.TOMLDecodeError as error:
         raise ManifestError(f"{path} is not valid TOML: {error}") from None
 
-    tech, adapter = _table(data, "tech"), _table(data, "adapter")
+    tech, adapter = _table(data, "tech"), _table(data, "adapter", required=False)
     category = _text(data, "category")
     tech_id = _text(tech, "tech.id")
     for name, value in (("category", category), ("tech.id", tech_id)):
@@ -77,7 +77,7 @@ def load(path: str | Path) -> Manifest:
     if not url.startswith("https://"):
         raise ManifestError("tech.url must start with https://")
 
-    programs = _table(adapter, "programs", "adapter.programs")
+    programs = _table(adapter, "programs", "adapter.programs") if adapter else {}
     return Manifest(
         path=path.resolve(),
         category=category,
@@ -89,9 +89,14 @@ def load(path: str | Path) -> Manifest:
         profile=_words(tech, "tech.profile"),
         notes=_words(tech, "tech.notes"),
         service=_service(data["service"], path.parent) if "service" in data else None,
-        adapter=_image(adapter, "adapter", path.parent),
+        adapter=_image(adapter, "adapter", path.parent) if adapter else None,
         programs={role: _argv(programs, f"adapter.programs.{role}") for role in programs},
     )
+
+
+def is_manifest(path: Path) -> bool:
+    """Un dossier peut contenir d'autres fichiers TOML, comme le Cargo.toml de Rust."""
+    return "category" in tomllib.loads(path.read_text(encoding="utf-8"))
 
 
 def _service(table: object, base: Path) -> Service:

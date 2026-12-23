@@ -1,0 +1,19 @@
+category = "dataframe"
+
+[tech]
+id = "pandas"
+name = "pandas"
+version = "3.1.2"
+url = "https://pandas.pydata.org"
+guarantee = "exact"
+profile.en = "default types"
+profile.fr = "types d'origine"
+notes.en = "Only the needed columns are read. Everything is held in memory, on a single core."
+notes.fr = "Seules les colonnes utiles sont lues. Tout tient en mémoire, sur un seul processeur."
+
+[adapter]
+build = ".."
+dockerfile = "pandas/Dockerfile"
+
+[adapter.programs]
+query = ["python", "main.py"]

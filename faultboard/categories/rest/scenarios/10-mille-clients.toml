@@ -1,0 +1,12 @@
+id = "mille-clients"
+title.en = "1,000 clients at once"
+title.fr = "1 000 clients d'un coup"
+description.en = "1,000 clients connect at the same instant and each send one order. All must get a correct answer in less than 5 seconds."
+description.fr = "1 000 clients se connectent au même instant et envoient chacun une commande. Tous doivent avoir une bonne réponse en moins de 5 secondes."
+kind = "trial"
+
+[options]
+heat = 10
+do = "burst"
+connections = 1000
+within = 5

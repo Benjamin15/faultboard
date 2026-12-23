@@ -1,0 +1,13 @@
+id = "memoire-512m"
+title.en = "512 MB of memory"
+title.fr = "512 Mo de mémoire"
+description.en = "20 million rows to process with 512 MB of memory. The columns each question needs weigh up to 560 MB on their own. A dataframe that runs out of memory is killed."
+description.fr = "20 millions de lignes à traiter avec 512 Mo de mémoire. Les colonnes utiles à une question pèsent jusqu'à 560 Mo à elles seules. Un dataframe qui dépasse est tué."
+kind = "trial"
+repeats = 1
+quick = false
+memory = "512m"
+
+[options]
+rows = 20_000_000
+queries = ["group", "top", "join", "latest", "distinct", "pivot"]

@@ -25,7 +25,8 @@ SHARED = [
 @pytest.mark.parametrize("path", SHARED, ids=lambda path: path.name)
 def test_aucune_categorie_dans_le_code_partage(path):
     text = path.read_text(encoding="utf-8").replace("asyncio.Queue", "")
-    assert not re.findall(r"queue|produce|consume|worker|tâche|doublon|redis|postgres", text, re.IGNORECASE)
+    words = "queue|produce|consume|worker|tâche|doublon|redis|postgres|dataframe|pandas|parquet"
+    assert not re.findall(words, text, re.IGNORECASE)
 
 
 @pytest.fixture(scope="module")

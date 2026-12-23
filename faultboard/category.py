@@ -78,10 +78,32 @@ class Outcome:
     bypassed: int = 0  # unités abouties pendant que le service était injoignable : triche
 
 
-class Programs(Protocol):
-    """Ce que le cœur offre à une charge pour parler aux programmes de l'auteur."""
+@dataclass(frozen=True)
+class Tool:
+    """Un programme fourni par la catégorie, et non par l'auteur.
+
+    - "setup" : remplit le dossier /data, puis se termine. Les programmes le voient en lecture seule.
+    - "backend" : tourne à côté du service, qui le joint par le nom de l'outil (une dépendance).
+    - "client" : parle au service de l'extérieur, comme le ferait un programme d'auteur.
+
+    On lui parle comme à un programme d'auteur : des lignes sur stdin et stdout.
+    """
+
+    place: str
+    build: Path
+    command: tuple[str, ...]
+
+
+class Stage(Protocol):
+    """Ce que le cœur offre à une charge."""
 
     def write(self, role: str, lines: list[str], index: int = 0) -> None: ...
+
+    async def stop_service(self) -> None:
+        """Demande au service de s'arrêter proprement, comme un redéploiement."""
+
+    async def service_memory(self) -> float:
+        """Mémoire occupée par le service en ce moment, en Mo."""
 
 
 class Workload(ABC):
@@ -89,20 +111,37 @@ class Workload(ABC):
 
     Les programmes ne donnent jamais de chiffres. Ils font passer des lignes de texte,
     que la charge horodate et vérifie.
+
+    Par défaut (`paced`), le cœur appelle `issue` au rythme du scénario et déclenche la panne.
+    Une charge qui a son propre déroulement met `paced = False` et écrit `play`.
     """
 
-    def __init__(self, scenario: Scenario, programs: Programs) -> None:
+    paced = True
+
+    def __init__(self, scenario: Scenario, stage: Stage) -> None:
         self.scenario = scenario
-        self.programs = programs
+        self.stage = stage
         self.last_activity = 0.0
 
     def env(self) -> dict[str, str]:
-        """Variables d'environnement en plus de FB_HOST et FB_PORT."""
+        """Variables des programmes de l'auteur, en plus de FB_HOST, FB_PORT et FB_MEMORY_MB."""
         return {}
 
-    @abstractmethod
+    def service_env(self) -> dict[str, str]:
+        """Variables du service, en plus de celles de son manifeste et de FB_CPUS."""
+        return {}
+
+    def tool_env(self, name: str) -> dict[str, str]:
+        """Variables d'un outil de la catégorie."""
+        return {}
+
     def issue(self, count: int, now: float) -> None:
         """Envoie les `count` prochaines unités de travail."""
+        raise NotImplementedError
+
+    async def play(self) -> None:
+        """Déroule toute la charge, quand elle n'est pas `paced`."""
+        raise NotImplementedError
 
     @abstractmethod
     def on_line(self, role: str, line: str, now: float) -> None:
@@ -111,9 +150,9 @@ class Workload(ABC):
     def on_restart(self, role: str, index: int) -> None:  # noqa: B027 (facultatif)
         """Un programme planté est de nouveau prêt. Il faut peut-être lui renvoyer du travail."""
 
-    @abstractmethod
     def settled(self) -> bool:
         """Tout ce qui était attendu est-il arrivé ?"""
+        return True
 
     async def verify(self) -> None:  # noqa: B027 (facultatif)
         """Contrôle final, une fois la charge passée. Par exemple, tout relire."""
@@ -128,17 +167,20 @@ class Category(ABC):
     name: Text
     tagline: Text  # une phrase pour le site
     unit: Unit
-    roles: tuple[str, ...]  # programmes à fournir, dans l'ordre de démarrage
     guarantees: dict[str, Text]  # promesse annoncée -> texte lisible
+    roles: tuple[str, ...] = ()  # programmes que l'auteur doit fournir, dans l'ordre de démarrage
     metrics: tuple[Metric, ...] = ()
     counts: tuple[Count, ...] = ()
     headlines: tuple[Headline, ...] = ()
     needs_service: bool = True  # False pour une librairie, qui n'a pas de serveur
+    tools: dict[str, Tool] = {}  # programmes fournis par la catégorie
+    split_cpus: bool = False  # le service et le reste sur des processeurs différents
+    scratch: bool = False  # donne aux programmes un dossier /scratch sur le disque
     folder: Path  # contient scenarios/
     reference: Path | None = None  # manifeste de la techno de référence
 
     @abstractmethod
-    def workload(self, scenario: Scenario, programs: Programs) -> Workload: ...
+    def workload(self, scenario: Scenario, stage: Stage) -> Workload: ...
 
     @abstractmethod
     def kept(self, guarantee: str, counts: dict[str, int]) -> bool:
@@ -148,6 +190,10 @@ class Category(ABC):
     def contract(self) -> Scenario:
         """Petite charge sans panne, pour vérifier en quelques secondes que tout est branché."""
 
+    def unstarted(self, scenario: Scenario) -> dict[str, int]:
+        """Les comptes d'une épreuve si dure que la techno n'a même pas pu démarrer."""
+        raise NotImplementedError
+
     def scenarios(self) -> list[Scenario]:
         return load_all(self.folder / "scenarios")
 
@@ -155,6 +201,8 @@ class Category(ABC):
         """Contrôle ce qui, dans un manifeste, dépend de la catégorie."""
         if manifest.guarantee not in self.guarantees:
             raise ManifestError(f"tech.guarantee must be one of: {', '.join(self.guarantees)}")
+        if not self.roles and manifest.programs:
+            raise ManifestError("this category provides every program: remove the section [adapter]")
         if set(manifest.programs) != set(self.roles):
             raise ManifestError(f"[adapter.programs] must define exactly: {', '.join(self.roles)}")
         if self.needs_service and manifest.service is None:

@@ -1,0 +1,19 @@
+category = "rest"
+
+[tech]
+id = "spring-boot-virtual"
+name = "Spring Boot"
+version = "4.2.1"
+url = "https://spring.io/projects/spring-boot"
+guarantee = "reliable"
+profile.en = "Java 25, virtual threads"
+profile.fr = "Java 25, threads virtuels"
+notes.en = "Same code with one property: spring.threads.virtual.enabled=true. Each request gets its own virtual thread instead of one of Tomcat's 200."
+notes.fr = "Même code avec une propriété : spring.threads.virtual.enabled=true. Chaque requête a son thread virtuel au lieu d'un des 200 de Tomcat."
+
+[service]
+build = "."
+port = 8000
+
+[service.env]
+SPRING_THREADS_VIRTUAL_ENABLED = "true"

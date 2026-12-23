@@ -1,0 +1,19 @@
+category = "dataframe"
+
+[tech]
+id = "pyspark"
+name = "PySpark"
+version = "4.3.0"
+url = "https://spark.apache.org"
+guarantee = "exact"
+profile.en = "a single machine"
+profile.fr = "une seule machine"
+notes.en = "Local mode, with one partition per core. Spark is made for clusters: on small data, its start-up costs dominate."
+notes.fr = "Mode local, avec une partition par processeur. Spark est fait pour des grappes : sur de petites données, ses coûts fixes dominent."
+
+[adapter]
+build = ".."
+dockerfile = "pyspark/Dockerfile"
+
+[adapter.programs]
+query = ["python", "main.py"]

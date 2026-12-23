@@ -1,0 +1,19 @@
+category = "dataframe"
+
+[tech]
+id = "datafusion"
+name = "DataFusion"
+version = "56.0.0"
+url = "https://datafusion.apache.org"
+guarantee = "exact"
+profile.en = "SQL"
+profile.fr = "SQL"
+notes.en = "The Rust query engine of the Arrow project, from Python. Allowed to spill to disk above 60% of the memory."
+notes.fr = "Le moteur de requêtes en Rust du projet Arrow, depuis Python. Peut déborder sur le disque au-delà de 60 % de la mémoire."
+
+[adapter]
+build = ".."
+dockerfile = "datafusion/Dockerfile"
+
+[adapter.programs]
+query = ["python", "main.py"]

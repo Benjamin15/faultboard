@@ -4,7 +4,7 @@
 
 An open leaderboard of technologies, tested for speed **and while things break**: network down, program killed, power cut. Anyone can add their own from their own repository, without asking for permission.
 
-First category: [task queues](docs/categories/queue.md). The bench is not tied to any family of technologies, so others can follow.
+Three categories so far: [task queues](docs/categories/queue.md), [REST APIs](docs/categories/rest.md) and [dataframes](docs/categories/dataframe.md). The bench is not tied to any family of technologies, so others can follow.
 
 - [See the leaderboard](https://faultboard.vercel.app)
 - [Add your technology](docs/ADD-YOUR-TECH.md)
@@ -61,7 +61,7 @@ To start from scratch elsewhere:
 1. Create a Supabase project, apply `supabase/migrations/` and deploy `supabase/functions/submit`.
 2. Replace the Supabase address and public key in `site/app.js`, `vercel.json` and `bench.yml`.
 3. Import the repository in Vercel. There is nothing to build.
-4. Publish the `v2` tag. The function rejects results produced by an unreleased version.
+4. Publish the `v3` tag. The function rejects results produced by an unreleased version.
 
 If you rename the repository, also change `Benjamin15/faultboard` in `.github/workflows/`, `supabase/functions/submit/submission.ts`, `site/` and `docs/`.
 

@@ -11,10 +11,14 @@ It tells you which small programs to write, and which promises you can announce.
 | Category | For | Contract |
 |---|---|---|
 | `queue` | task queues, message brokers | [task queues](categories/queue.md) |
+| `rest` | web frameworks | [REST APIs](categories/rest.md) |
+| `dataframe` | dataframe libraries, local query engines | [dataframes](categories/dataframe.md) |
 
 Yours does not exist yet? It has to be [created](CREATE-A-CATEGORY.md) first, in this repository.
 
 ## 2. Write the programs
+
+Some categories, like REST APIs, provide them for you: go straight to step 3.
 
 They connect the bench to your technology, in the language of your choice. The bench talks to them only through standard input and output, with the lines described in the category's contract.
 
@@ -88,7 +92,7 @@ on:
   workflow_dispatch:
 jobs:
   bench:
-    uses: Benjamin15/faultboard/.github/workflows/bench.yml@v2
+    uses: Benjamin15/faultboard/.github/workflows/bench.yml@v3
     with:
       manifest: faultboard.toml
     permissions:

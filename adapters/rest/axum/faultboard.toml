@@ -1,0 +1,16 @@
+category = "rest"
+
+[tech]
+id = "axum"
+name = "axum"
+version = "0.8.9"
+url = "https://github.com/tokio-rs/axum"
+guarantee = "reliable"
+profile.en = "Rust"
+profile.fr = "Rust"
+notes.en = "Tokio with one thread per core, Serde for JSON, reqwest calls the other service. Validation written by hand."
+notes.fr = "Tokio avec un thread par processeur, Serde pour le JSON, reqwest appelle l'autre service. Validation écrite à la main."
+
+[service]
+build = "."
+port = 8000

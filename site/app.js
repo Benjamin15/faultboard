@@ -26,15 +26,15 @@ const ui = {
     version: "Version",
     community: "Community",
     verified: "Verified",
-    survived: (kept, total) => `Survived ${kept} of ${total} faults`,
-    loss: { one: "lost", many: "lost" },
+    survived: (kept, total) => `Passed ${kept} of ${total} tests`,
     brokenShort: "promise broken",
     untested: "not tested",
-    details: "See each fault in detail",
+    details: "See the details",
+    times: "Every operation",
     more: "Learn more",
     guarantee: (guarantee, notes) => `Announced guarantee: ${guarantee}. ${notes}`,
     test: (title) => `“${title}” test`,
-    featured: (caption, lost, total) => `${caption}: ${lost} out of ${total}.`,
+    featured: (caption, lost, total) => (total ? `${caption}: ${lost} out of ${total}.` : `${caption}: ${lost}.`),
     failed: "The results could not be loaded. Reload the page to try again.",
     empty: "No result yet. Add the first technology!",
     board: "Leaderboard",
@@ -57,15 +57,15 @@ const ui = {
     version: "Version",
     community: "Communauté",
     verified: "Vérifié",
-    survived: (kept, total) => `${kept} pannes surmontées sur ${total}`,
-    loss: { one: "perte", many: "pertes" },
+    survived: (kept, total) => `${kept} épreuves réussies sur ${total}`,
     brokenShort: "promesse rompue",
     untested: "pas testé",
-    details: "Voir les pannes en détail",
+    details: "Voir les détails",
+    times: "Chaque opération",
     more: "En savoir plus",
     guarantee: (guarantee, notes) => `Garantie annoncée : ${guarantee}. ${notes}`,
     test: (title) => `test « ${title.toLowerCase()} »`,
-    featured: (caption, lost, total) => `${caption} : ${lost} sur ${total}.`,
+    featured: (caption, lost, total) => (total ? `${caption} : ${lost} sur ${total}.` : `${caption} : ${lost}.`),
     failed: "Les résultats n'ont pas pu être chargés. Recharge la page pour réessayer.",
     empty: "Aucun résultat pour l'instant. Ajoute la première techno !",
     board: "Classement",
@@ -82,12 +82,13 @@ const singular = (count) => (language === "fr" ? count < 2 : count === 1);
 const plural = (count, { one, many }) => `${number(count)} ${pick(singular(count) ? one : many)}`;
 const withUnit = (value, metric) => `${number(value, metric.digits)} ${pick(metric.unit)}`;
 const tidy = (text) => text.replace(/ ([?!:])/g, "\u00a0$1");
-const faults = (entry) => entry.scenarios.filter((scenario) => scenario.kind === "fault");
+// Les pannes et les épreuves : tout ce qui vérifie une promesse, par opposition aux mesures.
+const faults = (entry) => entry.scenarios.filter((scenario) => scenario.kind !== "measure");
 const losses = (scenario) => scenario.counts.filter((count) => count.bad).reduce((sum, count) => sum + count.value, 0);
 
 function find(entry, headline) {
   const scenario = entry.scenarios.find(({ id }) => id === headline.scenario);
-  const metric = scenario?.metrics.find(({ id }) => id === headline.metric);
+  const metric = scenario?.metrics?.find(({ id }) => id === headline.metric);
   return metric && { ...metric, runs: scenario.runs };
 }
 const score = (metric) => (metric.ranked_by === "ratio" ? metric.value / metric.reference : metric.value);
@@ -207,8 +208,10 @@ function verdict(scenario) {
   if (!scenario.kept) line.append(el("strong", { className: "failed", textContent: ui.broken }));
   const found = scenario.counts.filter((count) => count.value).map((count) => plural(count.value, count));
   if (scenario.restarts) found.push(plural(scenario.restarts, ui.crash));
-  const facts = [found.join(", ") || ui.clean, ui.recovery(number(scenario.recovery_s, 1))].join(", ");
-  line.append(`${facts[0].toUpperCase()}${facts.slice(1)}.`);
+  const facts = [found.join(", ") || ui.clean];
+  if (scenario.recovery_s !== undefined) facts.push(ui.recovery(number(scenario.recovery_s, 1)));
+  const sentence = facts.join(", ");
+  line.append(`${sentence[0].toUpperCase()}${sentence.slice(1)}.`);
   return line;
 }
 
@@ -223,6 +226,25 @@ function figure(entry, headline) {
     el("dt", { textContent: pick(headline.label) }),
     el("dd", {}, relative ? `${number(score(metric), 1)}×` : withUnit(metric.value, metric),
       el("small", { textContent: relative && !range ? withUnit(metric.value, metric) : range })));
+}
+
+/** Les chiffres mesurés dans plusieurs scénarios, par exemple une opération à plusieurs tailles. */
+function breakdown(entry) {
+  const measures = entry.scenarios.filter((scenario) => scenario.kind === "measure");
+  const rows = new Map();
+  for (const { metrics } of measures) {
+    for (const metric of metrics) rows.set(metric.id, [...(rows.get(metric.id) ?? []), metric]);
+  }
+  const shared = [...rows.values()].filter((metrics) => measures.length > 1 && metrics.length === measures.length);
+  if (!shared.length) return null;
+  const cell = (metric) => el("td", {}, withUnit(metric.value, metric),
+    metric.ranked_by === "ratio" ? el("small", { textContent: `${number(score(metric), 2)}×` }) : null);
+  return el("div", { className: "breakdown" },
+    el("h3", { textContent: ui.times }),
+    el("table", {},
+      el("thead", {}, el("tr", {}, el("th"), ...measures.map(({ title }) => el("th", { scope: "col", textContent: pick(title) })))),
+      el("tbody", {}, ...shared.map((metrics) => el("tr", {},
+        el("th", { scope: "row", textContent: pick(metrics[0].label) }), ...metrics.map(cell))))));
 }
 
 /** `expected` : toutes les pannes de la catégorie. Celle qui manque se voit, au lieu de passer inaperçue. */
@@ -244,13 +266,13 @@ function row(entry, rank, expected = faults(entry)) {
       if (!scenario) {
         return el("li", { className: "untested" }, marker(null), el("span", {}, pick(title), el("br"), ui.untested));
       }
-      const lost = losses(scenario);
+      const worst = scenario.counts.find((count) => count.bad && count.value);
       return el("li", { className: scenario.kept ? "" : "lost" },
         marker(scenario.kept),
         el("span", {},
           pick(scenario.title).replace(/ (?=\S{1,2}$)/, "\u00a0"),
           scenario.kept ? null : el("br"),
-          scenario.kept ? null : (lost ? plural(lost, ui.loss) : ui.brokenShort)));
+          scenario.kept ? null : (worst ? plural(worst.value, worst) : ui.brokenShort)));
     })) : null;
 
   const figures = el("dl", { className: "figures" }, ...category.headlines.map((headline) => figure(entry, headline)));
@@ -264,8 +286,10 @@ function row(entry, rank, expected = faults(entry)) {
         el("h3", { textContent: pick(scenario.title) }),
         el("p", { className: "notes", textContent: tidy(pick(scenario.description)) }),
         verdict(scenario),
-        ...trace(scenario, category.unit)));
+        ...(scenario.timeline ? trace(scenario, category.unit) : [])));
     }
+    const table = breakdown(entry);
+    if (table) panels.append(table);
     panels.append(el("p", { className: "notes", textContent: ui.guarantee(pick(tech.guarantee), pick(tech.notes)).trim() }));
   });
 
@@ -276,7 +300,8 @@ function row(entry, rank, expected = faults(entry)) {
 function readable(entry) {
   try {
     row(entry, 0);
-    faults(entry).forEach((scenario) => trace(scenario, entry.category.unit));
+    faults(entry).filter((scenario) => scenario.timeline).forEach((scenario) => trace(scenario, entry.category.unit));
+    breakdown(entry);
     return entry.category.headlines.every((headline) => Number.isFinite(score(find(entry, headline))));
   } catch {
     return false;
@@ -298,8 +323,9 @@ function feature(entries) {
   const { entry: { tech, category }, scenario } = worst;
   const count = scenario.counts.find((item) => item.bad && item.value);
   const caption = [`${tech.name} ${tech.version}`, pick(tech.profile), ui.test(pick(scenario.title))].filter(Boolean).join(", ");
-  holder.replaceChildren(...trace(scenario, category.unit),
-    el("figcaption", { textContent: ui.featured(caption, plural(count.value, count), number(scenario.timeline.total)) }));
+  const total = scenario.timeline && number(scenario.timeline.total);
+  holder.replaceChildren(...(scenario.timeline ? trace(scenario, category.unit) : []),
+    el("figcaption", { textContent: ui.featured(caption, plural(count.value, count), total) }));
 }
 
 function choices(holder, name, options, onPick) {

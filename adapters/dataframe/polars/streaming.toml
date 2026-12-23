@@ -1,0 +1,19 @@
+category = "dataframe"
+
+[tech]
+id = "polars-streaming"
+name = "Polars"
+version = "2.2.0"
+url = "https://pola.rs"
+guarantee = "exact"
+profile.en = "streaming engine"
+profile.fr = "moteur en streaming"
+notes.en = "Same code with collect(engine='streaming'): data is processed in batches, to need less memory."
+notes.fr = "Même code avec collect(engine='streaming') : les données passent par morceaux, pour demander moins de mémoire."
+
+[adapter]
+build = ".."
+dockerfile = "polars/Dockerfile"
+
+[adapter.programs]
+query = ["env", "POLARS_ENGINE=streaming", "python", "main.py"]

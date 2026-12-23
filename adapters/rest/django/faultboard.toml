@@ -1,0 +1,16 @@
+category = "rest"
+
+[tech]
+id = "django"
+name = "Django"
+version = "6.1.4"
+url = "https://www.django-rest-framework.org"
+guarantee = "reliable"
+profile.en = "Python, REST Framework, Gunicorn"
+profile.fr = "Python, REST Framework, Gunicorn"
+notes.en = "Django REST Framework 3.18. Gunicorn with (2 × cores + 1) processes of 8 threads. No database, session or authentication."
+notes.fr = "Django REST Framework 3.18. Gunicorn avec (2 × processeurs + 1) processus de 8 threads. Sans base de données, session ni authentification."
+
+[service]
+build = "."
+port = 8000

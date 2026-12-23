@@ -1,0 +1,13 @@
+id = "grands-identifiants"
+title.en = "19-digit identifiers"
+title.fr = "Identifiants à 19 chiffres"
+description.en = "Customer numbers have 19 digits, and 1% of orders have none. Stored as a floating-point number, they would be rounded: several customers would become one, without any error."
+description.fr = "Les numéros de client ont 19 chiffres, et 1 % des commandes n'en ont pas. Rangés dans un nombre à virgule, ils seraient arrondis : plusieurs clients n'en feraient plus qu'un, sans la moindre erreur."
+kind = "trial"
+repeats = 1
+memory = "6g"
+
+[options]
+wide_ids = true
+rows = 1_000_000
+queries = ["top", "join", "latest", "distinct"]

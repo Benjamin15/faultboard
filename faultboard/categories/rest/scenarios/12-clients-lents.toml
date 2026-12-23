@@ -1,0 +1,16 @@
+id = "clients-lents"
+title.en = "Slow clients"
+title.fr = "Clients lents"
+description.en = "300 clients start sending a request and never finish it, as on a bad mobile network. Do the others still get an answer in less than a second?"
+description.fr = "300 clients commencent une requête et ne la finissent jamais, comme sur un mauvais réseau mobile. Les autres ont-ils encore une réponse en moins d'une seconde ?"
+kind = "trial"
+
+[options]
+heat = 10
+block = "half"
+held = 300
+do = "pace"
+what = "orders"
+rate = 100
+seconds = 5
+within = 1

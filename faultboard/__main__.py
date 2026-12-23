@@ -14,7 +14,7 @@ from pathlib import Path
 
 from . import categories, runner
 from .docker import DockerError
-from .manifest import ManifestError, load
+from .manifest import ManifestError, is_manifest, load
 from .report import collect, render
 from .rig import BenchError
 from .text import LANGUAGES, pick, plural
@@ -64,6 +64,7 @@ def main() -> int:
 
 def _list(args: argparse.Namespace) -> int:
     paths = [*ROOT.glob("adapters/*/*/*.toml"), *ROOT.glob("examples/*/faultboard.toml")]
+    paths = [path for path in paths if is_manifest(path)]
     manifests = sorted((load(path) for path in paths), key=lambda m: (m.category, m.id))
     if args.json:
         say(json.dumps([str(manifest.path.relative_to(ROOT)) for manifest in manifests]))
@@ -104,8 +105,8 @@ def _run(args: argparse.Namespace) -> int:
     target = args.out / category.id / f"{manifest.id}.json"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    faults = f"{result['faults']} {plural(result['faults'], 'fault', 'faults')}"
-    say(f"✓ Survived {result['kept']} of {faults}. Result: {target}")
+    tests = f"{result['faults']} {plural(result['faults'], 'test', 'tests')}"
+    say(f"✓ Passed {result['kept']} of {tests}. Result: {target}")
     return 0
 
 

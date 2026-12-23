@@ -1,0 +1,13 @@
+id = "grand"
+title.en = "Large"
+title.fr = "Grand"
+description.en = "10 million rows, about 200 MB on disk."
+description.fr = "10 millions de lignes, environ 200 Mo sur le disque."
+kind = "measure"
+repeats = 3
+memory = "6g"
+
+[options]
+rows = 10_000_000
+warmup = 1
+rounds = 3

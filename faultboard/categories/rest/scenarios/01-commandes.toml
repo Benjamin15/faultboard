@@ -1,0 +1,14 @@
+id = "commandes"
+title.en = "Orders"
+title.fr = "Commandes"
+description.en = "64 clients send JSON orders one after the other. The service checks them and answers with the total."
+description.fr = "64 clients envoient des commandes JSON l'une après l'autre. Le service les valide et répond avec le total."
+kind = "measure"
+metrics = ["throughput", "memory"]
+
+[options]
+do = "load"
+what = "orders"
+connections = 64
+warmup = 10
+seconds = 8

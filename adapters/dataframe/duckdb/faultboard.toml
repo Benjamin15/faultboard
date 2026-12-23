@@ -1,0 +1,19 @@
+category = "dataframe"
+
+[tech]
+id = "duckdb"
+name = "DuckDB"
+version = "2.0.1"
+url = "https://duckdb.org"
+guarantee = "exact"
+profile.en = "SQL"
+profile.fr = "SQL"
+notes.en = "An SQL engine rather than a dataframe in the strict sense, but it answers the same questions. Allowed to spill to disk."
+notes.fr = "Un moteur SQL plutôt qu'un dataframe au sens strict, mais il répond aux mêmes questions. Peut déborder sur le disque."
+
+[adapter]
+build = ".."
+dockerfile = "duckdb/Dockerfile"
+
+[adapter.programs]
+query = ["python", "main.py"]

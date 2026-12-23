@@ -30,7 +30,7 @@ WORDS: dict[str, Text] = {
         "Aucun résultat disponible. Regarde les étapes en échec.",
     ),
     "tech": both("Technology", "Techno"),
-    "survived": both("Faults survived", "Pannes surmontées"),
+    "survived": both("Tests passed", "Épreuves réussies"),
     "of": both("of", "sur"),
     "missing": both("not measured", "non mesuré"),
     "guarantee": both("Announced guarantee:", "Garantie annoncée :"),
@@ -38,7 +38,7 @@ WORDS: dict[str, Text] = {
         "**Suspect:** some work came through while the service was unreachable.",
         "**Suspect :** du travail a abouti pendant que le service était injoignable.",
     ),
-    "fault": both("Fault", "Panne"),
+    "fault": both("Test", "Épreuve"),
     "verdict": both("Verdict", "Verdict"),
     "anomalies": both("Anomalies", "Anomalies"),
     "recovery": both("Caught up in", "Retard rattrapé en"),
@@ -152,7 +152,7 @@ class _Report:
         if result["suspect"]:
             lines += [self.say("suspect"), ""]
 
-        faults = [scenario for scenario in result["scenarios"] if scenario["kind"] == "fault"]
+        faults = [scenario for scenario in result["scenarios"] if scenario["kind"] != "measure"]
         if faults:
             header = [self.say(word) for word in ("fault", "verdict", "anomalies", "recovery")]
             rows = [
@@ -160,7 +160,7 @@ class _Report:
                     self.text(scenario["title"]),
                     self.say("kept" if scenario["kept"] else "broken"),
                     self.anomalies(scenario),
-                    f"{self.number(scenario['recovery_s'], 1)} s",
+                    f"{self.number(scenario['recovery_s'], 1)} s" if "recovery_s" in scenario else "",
                 ]
                 for scenario in faults
             ]

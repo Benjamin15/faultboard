@@ -1,0 +1,14 @@
+id = "latence"
+title.en = "Latency"
+title.fr = "Latence"
+description.en = "500 orders per second, at a steady pace the service can easily follow."
+description.fr = "500 commandes par seconde, à un rythme régulier que le service suit facilement."
+kind = "measure"
+metrics = ["p50", "p99"]
+
+[options]
+do = "pace"
+what = "orders"
+rate = 500
+warmup = 10
+seconds = 10

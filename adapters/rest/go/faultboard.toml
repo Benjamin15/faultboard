@@ -1,0 +1,16 @@
+category = "rest"
+
+[tech]
+id = "go"
+name = "Go net/http"
+version = "1.27"
+url = "https://pkg.go.dev/net/http"
+guarantee = "reliable"
+profile.en = "Go, standard library"
+profile.fr = "Go, bibliothèque standard"
+notes.en = "Nothing but the standard library, validation written by hand."
+notes.fr = "Rien que la bibliothèque standard, validation écrite à la main."
+
+[service]
+build = "."
+port = 8000

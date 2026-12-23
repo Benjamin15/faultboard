@@ -1,0 +1,19 @@
+category = "dataframe"
+
+[tech]
+id = "polars"
+name = "Polars"
+version = "2.2.0"
+url = "https://pola.rs"
+guarantee = "exact"
+profile.en = "default engine"
+profile.fr = "moteur d'origine"
+notes.en = "Lazy queries from scan_parquet: Polars picks the columns and rows to read by itself."
+notes.fr = "Requêtes paresseuses avec scan_parquet : Polars choisit lui-même les colonnes et les lignes à lire."
+
+[adapter]
+build = ".."
+dockerfile = "polars/Dockerfile"
+
+[adapter.programs]
+query = ["python", "main.py"]

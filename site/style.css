@@ -112,6 +112,13 @@ details > summary { cursor: pointer; padding-block: 0.5rem; font-weight: 600; wi
 .fault h3 { font-size: 1.375rem; }
 .fault .verdict { margin-block: 0.25rem 0.75rem; }
 .fault .failed { color: var(--critical); }
+.breakdown { overflow-x: auto; }
+.breakdown h3 { font-size: 1.375rem; margin-bottom: 0.5rem; }
+.breakdown table { border-collapse: collapse; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.breakdown th, .breakdown td { padding: 0.5rem 1rem 0.5rem 0; text-align: right; vertical-align: top; border-bottom: 1px solid var(--line); }
+.breakdown th { font-weight: 500; }
+.breakdown th[scope="row"] { text-align: left; }
+.breakdown small { display: block; font-size: 0.8125rem; color: var(--muted); }
 .notes { color: var(--muted); }
 .status:empty { display: none; }
 .status { margin-top: 1.25rem; color: var(--muted); }

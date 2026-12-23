@@ -4,7 +4,7 @@
 
 Un classement ouvert de technos, testées en vitesse **et en pleine panne** : réseau coupé, programme tué, courant coupé. N'importe qui peut ajouter la sienne depuis son propre dépôt, sans demander la permission.
 
-Première catégorie : les [files de tâches](docs/fr/categories/queue.md). Le banc n'est lié à aucune famille de technos, donc d'autres peuvent suivre.
+Trois catégories pour l'instant : les [files de tâches](docs/fr/categories/queue.md), les [API REST](docs/fr/categories/rest.md) et les [dataframes](docs/fr/categories/dataframe.md). Le banc n'est lié à aucune famille de technos, donc d'autres peuvent suivre.
 
 - [Voir le classement](https://faultboard.vercel.app/fr/)
 - [Ajouter ma techno](docs/fr/AJOUTER-MA-TECHNO.md)
@@ -61,7 +61,7 @@ Pour repartir de zéro ailleurs :
 1. Crée un projet Supabase, applique `supabase/migrations/` et déploie `supabase/functions/submit`.
 2. Remplace l'adresse et la clé publique Supabase dans `site/app.js`, `vercel.json` et `bench.yml`.
 3. Importe le dépôt dans Vercel. Il n'y a rien à compiler.
-4. Publie le tag `v2`. La fonction refuse les résultats produits par une version non publiée.
+4. Publie le tag `v3`. La fonction refuse les résultats produits par une version non publiée.
 
 Si tu renommes le dépôt, change aussi `Benjamin15/faultboard` dans `.github/workflows/`, `supabase/functions/submit/submission.ts`, `site/` et `docs/`.
 

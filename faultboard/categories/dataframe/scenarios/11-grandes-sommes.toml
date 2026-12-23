@@ -1,0 +1,13 @@
+id = "grandes-sommes"
+title.en = "Sums above 32 bits"
+title.fr = "Sommes au-delà de 32 bits"
+description.en = "Quantities fit in 32 bits, but not their total. If the sum stays in the same type, it overflows and the answer is wrong, without any error."
+description.fr = "Les quantités tiennent sur 32 bits, mais pas leur total. Si la somme garde le même type, elle déborde et la réponse est fausse, sans la moindre erreur."
+kind = "trial"
+repeats = 1
+memory = "6g"
+
+[options]
+rows = 1_000_000
+large_quantities = true
+queries = ["filter", "group", "top", "pivot"]

@@ -1,0 +1,16 @@
+category = "rest"
+
+[tech]
+id = "fastify"
+name = "Fastify"
+version = "5.12.10"
+url = "https://fastify.dev"
+guarantee = "reliable"
+profile.en = "Node.js 24"
+profile.fr = "Node.js 24"
+notes.en = "One process per core with the cluster module. JSON schemas check the orders and write the answers, fetch calls the other service."
+notes.fr = "Un processus par processeur avec le module cluster. Des schémas JSON valident les commandes et écrivent les réponses, fetch appelle l'autre service."
+
+[service]
+build = "."
+port = 8000

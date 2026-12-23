@@ -10,7 +10,7 @@ on:
 
 jobs:
   bench:
-    uses: Benjamin15/faultboard/.github/workflows/bench.yml@v2
+    uses: Benjamin15/faultboard/.github/workflows/bench.yml@v3
     with:
       manifest: examples/miniq/faultboard.toml
     permissions:

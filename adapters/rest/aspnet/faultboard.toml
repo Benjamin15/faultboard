@@ -1,0 +1,16 @@
+category = "rest"
+
+[tech]
+id = "aspnet"
+name = "ASP.NET Core"
+version = "10.0"
+url = "https://dotnet.microsoft.com/apps/aspnet"
+guarantee = "reliable"
+profile.en = "C#, minimal API"
+profile.fr = "C#, minimal API"
+notes.en = "Kestrel alone, built-in validation with attributes, IHttpClientFactory calls the other service."
+notes.fr = "Kestrel seul, validation intégrée par attributs, IHttpClientFactory appelle l'autre service."
+
+[service]
+build = "."
+port = 8000

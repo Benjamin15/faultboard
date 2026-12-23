@@ -2,7 +2,7 @@
 
 [English version](../METHOD.md)
 
-Ce qui suit vaut pour toutes les catégories. Chacune décrit en plus ce qu'elle compte et ses tests, par exemple les [files de tâches](categories/queue.md).
+Ce qui suit vaut pour toutes les catégories. Chacune décrit en plus ce qu'elle compte et ses tests : [files de tâches](categories/queue.md), [API REST](categories/rest.md), [dataframes](categories/dataframe.md).
 
 ## Le principe
 
@@ -27,6 +27,8 @@ Le banc vérifie aussi que rien n'aboutit pendant que la techno est injoignable.
 | `program_kill` | `kill -9` sur un programme de l'auteur |
 
 Chaque panne est répétée, et c'est le **pire** passage qui compte.
+
+Certains tests n'injectent rien à un moment précis : ils imposent des conditions difficiles du début à la fin, comme peu de mémoire ou des centaines de clients lents. La même règle s'applique, un seul échec suffit.
 
 ### Pourquoi couper le courant
 

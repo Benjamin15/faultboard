@@ -11,6 +11,7 @@ se parler qu'à travers le service.
 from __future__ import annotations
 
 import asyncio
+import re
 import secrets
 import shutil
 import time
@@ -18,20 +19,34 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from .category import Category, Fault, Workload
+from .category import Category, Fault, Tool, Workload
 from .disk import Disk
 from .docker import docker, prepare
-from .manifest import Manifest
+from .manifest import Image, Manifest
 from .scenario import Scenario
 
 PROXY_IMAGE = "python:3.13-slim"
 READY_TIMEOUT = 90.0  # démarrage d'un programme
 MAX_RESTARTS = 30
 
+PROGRAM_MEMORY, SERVICE_MEMORY = "1g", "2g"  # sauf si le scénario en décide autrement
+
+# /tmp doit permettre l'exécution : beaucoup de librairies Java y déposent leur code natif.
 SANDBOX = (
     "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--read-only",
-    "--tmpfs", "/tmp", "--pids-limit", "512", "--memory", "1g",
+    "--tmpfs", "/tmp:exec", "--pids-limit", "512",
 )  # fmt: skip
+
+
+def _memory(limit: str) -> tuple[str, ...]:
+    """Sans la seconde option, Docker laisserait déborder sur le swap au lieu d'arrêter le programme."""
+    return "--memory", limit, "--memory-swap", limit
+
+
+def _megabytes(size: str) -> float:
+    """Lit « 512m », « 2g », ou ce qu'affiche `docker stats` : « 23.4MiB »."""
+    number, unit = re.fullmatch(r"([0-9.]+)\s*([kmgKMG]?)i?B?", size.strip()).groups()
+    return float(number) * {"": 1 / 1024**2, "k": 1 / 1024, "m": 1, "g": 1024}[unit.lower()]
 
 
 class BenchError(RuntimeError):
@@ -44,19 +59,35 @@ class SetupError(BenchError):
 
 @dataclass
 class Images:
-    adapter: str
+    adapter: str | None
     service: str | None
+    tools: dict[str, str]
+    files: str = "nofile=1024"  # limite de fichiers ouverts, donc de connexions
 
 
-async def build_images(manifest: Manifest) -> Images:
-    prefix = f"faultboard/{manifest.category}-{manifest.id}"
-    adapter = await prepare(manifest.adapter, f"{prefix}-adapter")
-    if manifest.service is None:
-        return Images(adapter, None)
-    service = await prepare(manifest.service.image, f"{prefix}-service")
+async def build_images(category: Category, manifest: Manifest) -> Images:
+    prefix = f"faultboard/{category.id}"
+    tools = {
+        name: await prepare(Image(build=tool.build), f"{prefix}-tool-{name}")
+        for name, tool in category.tools.items()
+    }
+    adapter = service = None
+    if manifest.adapter:
+        adapter = await prepare(manifest.adapter, f"{prefix}-{manifest.id}-adapter")
+    if manifest.service:
+        service = await prepare(manifest.service.image, f"{prefix}-{manifest.id}-service")
+    return Images(adapter, service, tools, await _file_limit())
+
+
+async def _file_limit() -> str:
+    """Selon les versions de Docker, la limite de départ est de 1 024 ou d'un million de connexions.
+
+    On la fixe pour que tout le monde ait la même, sans dépasser ce que la machine permet.
+    """
     if not await docker("image", "ls", "-q", PROXY_IMAGE):
         await docker("pull", "-q", PROXY_IMAGE)
-    return Images(adapter, service)
+    hard = await docker("run", "--rm", "--network", "none", PROXY_IMAGE, "sh", "-c", "ulimit -Hn")
+    return f"nofile={65536 if hard == 'unlimited' else min(65536, int(hard))}"
 
 
 class Program:
@@ -143,7 +174,11 @@ class Rig:
         self.category, self.manifest = category, manifest
         self.images, self.scenario, self.logs = images, scenario, logs
         self.run = f"fb-{secrets.token_hex(3)}"
-        self.networks = [f"{self.run}-back", *(f"{self.run}-{role}" for role in category.roles)]
+        clients = [name for name, tool in category.tools.items() if tool.place == "client"]
+        self.outside = [*category.roles, *clients]  # tout ce qui parle au service
+        self.networks = [f"{self.run}-back", *(f"{self.run}-{name}" for name in self.outside)]
+        self.files = f"{self.run}-files"  # volume rempli par les outils « setup »
+        self.cpus: tuple[str, str] | None = None  # processeurs du service, puis du reste
         self.programs: dict[str, list[Program]] = {}
         self.proxy: Program | None = None
         self.disk: Disk | None = None
@@ -170,26 +205,68 @@ class Rig:
     async def _start(self) -> None:
         for network in self.networks:
             await docker("network", "create", "--internal", network)
+        if self.category.split_cpus:
+            await self._split_cpus()
+        tools = self.category.tools.items()
+        for name, tool in tools:
+            if tool.place == "setup":
+                await self._set_up(name, tool)
+        for name, tool in tools:
+            if tool.place == "backend":
+                await self._start_crew(name, [self._tool(name, tool)])
         if self.manifest.service:
             await self._start_service()
         for role in self.category.roles:
             crew = [self._program(role, index) for index in range(self.scenario.crew.get(role, 1))]
-            self.programs[role] = crew
-            for program in crew:
-                program.start()
-            for program in crew:
-                await program.wait_ready()
+            await self._start_crew(role, crew)
+        for name, tool in tools:
+            if tool.place == "client":
+                await self._start_crew(name, [self._tool(name, tool)])
         if self.disk:
             await self.disk.settle()
 
+    async def _start_crew(self, name: str, crew: list[Program]) -> None:
+        self.programs[name] = crew
+        for program in crew:
+            program.start()
+        for program in crew:
+            await program.wait_ready()
+
+    async def _split_cpus(self) -> None:
+        """Sinon, un service rapide volerait du temps au client qui le mesure, et inversement."""
+        total = int(await docker("info", "--format", "{{.NCPU}}"))
+        if total > 1:
+            half = total // 2
+            self.cpus = (f"0-{half - 1}", f"{half}-{total - 1}")
+
+    async def _set_up(self, name: str, tool: Tool) -> None:
+        """Laisse un outil remplir /data. Ses lignes vont à la charge, comme celles d'un programme."""
+        await docker("volume", "create", self.files)
+        env = [part for k, v in self.workload.tool_env(name).items() for part in ("-e", f"{k}={v}")]
+        with (self.logs / f"{name}.log").open("ab") as errors:
+            process = await asyncio.create_subprocess_exec(
+                "docker", "run", "--rm", "--name", f"{self.run}-{name}", "--network", "none",
+                "-v", f"{self.files}:/data", *env, self.images.tools[name], *tool.command,
+                stdout=asyncio.subprocess.PIPE, stderr=errors, limit=1 << 24,
+            )  # fmt: skip
+            async for raw in process.stdout:
+                self.workload.on_line(name, raw.decode().strip(), time.perf_counter())
+            if await process.wait():
+                raise BenchError(f"the tool {name} failed (see {self.logs / f'{name}.log'})")
+
     async def _create_service(self) -> None:
         service = self.manifest.service
-        env = [part for k, v in service.env.items() for part in ("-e", f"{k}={v}")]
+        count = int(self.cpus[0].split("-")[1]) + 1 if self.cpus else 0
+        variables = service.env | self.workload.service_env() | ({"FB_CPUS": str(count)} if count else {})
+        env = [part for k, v in variables.items() for part in ("-e", f"{k}={v}")]
+        pinned = ["--cpuset-cpus", self.cpus[0]] if self.cpus else []
         data = ["-v", f"{self.disk.volume}:{service.data}"] if self.disk else []
         await docker(
             "create", "--name", self.service_name, "--hostname", "service",
             "--network", f"{self.run}-back", "--network-alias", "backend",
-            "--memory", "2g", *data, *env, self.images.service, *service.command,
+            "--ulimit", self.images.files, *_memory(self.scenario.memory or SERVICE_MEMORY),
+            *pinned, *data, *env,
+            self.images.service, *service.command,
         )  # fmt: skip
 
     async def _start_service(self) -> None:
@@ -208,7 +285,8 @@ class Rig:
         source = Path(__file__).with_name("proxy.py")
         self.proxy = Program(
             f"{self.run}-proxy",
-            ["--network", f"{self.run}-back", *SANDBOX, "-v", f"{source}:/proxy.py:ro", PROXY_IMAGE,
+            ["--network", f"{self.run}-back", *SANDBOX, *_memory(PROGRAM_MEMORY),
+             "--ulimit", self.images.files, "-v", f"{source}:/proxy.py:ro", PROXY_IMAGE,
              "python", "-u", "/proxy.py", str(service.port), "backend", str(service.port)],
             self.logs / "proxy.log",
             lambda line, _: self.proxy_replies.put_nowait(line),
@@ -218,22 +296,47 @@ class Rig:
         await self._expose(self.proxy.container)
 
     async def _expose(self, container: str) -> None:
-        for role in self.category.roles:
-            await docker("network", "connect", "--alias", "service", f"{self.run}-{role}", container)
+        for name in self.outside:
+            await docker("network", "connect", "--alias", "service", f"{self.run}-{name}", container)
 
     def _program(self, role: str, index: int) -> Program:
-        env = self.workload.env()
-        if self.manifest.service:
-            env |= {"FB_HOST": "service", "FB_PORT": str(self.manifest.service.port)}
-        flags = [part for k, v in env.items() for part in ("-e", f"{k}={v}")]
-        argv = self.manifest.programs[role]
+        # Sans service, c'est le programme lui-même qu'on teste : la limite du scénario est pour lui.
+        memory = PROGRAM_MEMORY if self.manifest.service else self.scenario.memory or PROGRAM_MEMORY
+        env = self.workload.env() | {"FB_MEMORY_MB": str(int(_megabytes(memory)))} | self._address()
+        folders = ["-v", f"{self.files}:/data:ro"] if self._has_files else []
+        folders += ["-v", "/scratch"] if self.category.scratch else []
+        return self._container(
+            role, index, [*_memory(memory), *folders], env, self.images.adapter, self.manifest.programs[role]
+        )
+
+    def _tool(self, name: str, tool: Tool) -> Program:
+        """Un outil n'est pas l'auteur, mais il vit dans le même genre de conteneur."""
+        flags = [*_memory(PROGRAM_MEMORY)]
+        flags += ["--cpuset-cpus", self.cpus[1]] if self.cpus else []
+        network = f"{self.run}-{name}" if tool.place == "client" else f"{self.run}-back"
+        flags += ["--network-alias", name]
+        env = self.workload.tool_env(name) | self._address()
+        return self._container(name, 0, flags, env, self.images.tools[name], tool.command, network)
+
+    def _container(self, role, index, flags, env, image, argv, network: str = "") -> Program:
+        variables = [part for k, v in env.items() for part in ("-e", f"{k}={v}")]
+        network = network or f"{self.run}-{role}"
         return Program(
             f"{self.run}-{role}{index + 1}",
-            ["--network", f"{self.run}-{role}", *SANDBOX, *flags, self.images.adapter, *argv],
+            ["--network", network, *SANDBOX, "--ulimit", self.images.files, *flags, *variables, image, *argv],
             self.logs / f"{role}{index + 1}.log",
             lambda line, now: self.workload.on_line(role, line, now),
             lambda: self.workload.on_restart(role, index),
         )
+
+    def _address(self) -> dict[str, str]:
+        if not self.manifest.service:
+            return {}
+        return {"FB_HOST": "service", "FB_PORT": str(self.manifest.service.port)}
+
+    @property
+    def _has_files(self) -> bool:
+        return any(tool.place == "setup" for tool in self.category.tools.values())
 
     @property
     def service_name(self) -> str:
@@ -241,7 +344,18 @@ class Rig:
 
     @property
     def restarts(self) -> int:
-        return sum(program.restarts for crew in self.programs.values() for program in crew)
+        """Plantages des programmes de l'auteur. Un outil du banc qui plante arrête tout."""
+        for name in self.category.tools:
+            if any(program.restarts for program in self.programs.get(name, [])):
+                raise BenchError(f"the bench's own tool {name} crashed (see {self.logs})")
+        return sum(p.restarts for role in self.category.roles for p in self.programs[role])
+
+    async def stop_service(self) -> None:
+        await docker("stop", "--time", "30", self.service_name)
+
+    async def service_memory(self) -> float:
+        usage = await docker("stats", "--no-stream", "--format", "{{.MemUsage}}", self.service_name)
+        return _megabytes(usage.split("/")[0])
 
     def write(self, role: str, lines: list[str], index: int = 0) -> None:
         self.programs[role][index].write(lines)
@@ -343,6 +457,8 @@ class Rig:
         await self._remove_containers()  # un programme relancé au mauvais moment a pu y échapper
         if self.disk:
             await self.disk.close()
+        if self._has_files:
+            await docker("volume", "rm", "-f", self.files, check=False)
         for network in self.networks:
             await docker("network", "rm", network, check=False)
 

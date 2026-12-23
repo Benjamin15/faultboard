@@ -25,8 +25,8 @@ from faultboard.text import both
 
 
 class KvWorkload(Workload):
-    def __init__(self, scenario, programs):
-        super().__init__(scenario, programs)
+    def __init__(self, scenario, stage):
+        super().__init__(scenario, stage)
         self.written, self.sent = {}, {}
         self.stored, self.read = {}, {}
 
@@ -34,7 +34,7 @@ class KvWorkload(Workload):
         entries = {secrets.token_hex(8): secrets.token_hex(16) for _ in range(count)}
         self.written |= entries
         self.sent |= dict.fromkeys(entries, now)
-        self.programs.write("client", [f"SET {key} {value}" for key, value in entries.items()])
+        self.stage.write("client", [f"SET {key} {value}" for key, value in entries.items()])
 
     def on_line(self, role, line, now):
         self.last_activity = now
@@ -46,13 +46,13 @@ class KvWorkload(Workload):
 
     def on_restart(self, role, index):
         missing = [f"SET {key} {value}" for key, value in self.written.items() if key not in self.stored]
-        self.programs.write("client", missing)
+        self.stage.write("client", missing)
 
     def settled(self):
         return len(self.stored) == len(self.written)
 
     async def verify(self):
-        self.programs.write("client", [f"GET {key}" for key in self.stored])
+        self.stage.write("client", [f"GET {key}" for key in self.stored])
         for _ in range(400):
             if len(self.read) == len(self.stored):
                 return
@@ -103,8 +103,8 @@ class Kv(Category):
     )
     folder = Path(__file__).parent
 
-    def workload(self, scenario, programs):
-        return KvWorkload(scenario, programs)
+    def workload(self, scenario, stage):
+        return KvWorkload(scenario, stage)
 
     def kept(self, guarantee, counts):
         return guarantee == "cache" or counts["lost"] == 0

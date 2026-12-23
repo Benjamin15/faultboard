@@ -1,0 +1,14 @@
+id = "appels"
+title.en = "Calls to a service"
+title.fr = "Appels à un service"
+description.en = "256 clients ask for products that the service must fetch from another one, which takes 50 ms to answer. The ideal is 5,120 requests per second."
+description.fr = "256 clients demandent des produits que le service doit aller chercher chez un autre, qui met 50 ms à répondre. L'idéal est de 5 120 requêtes par seconde."
+kind = "measure"
+metrics = ["throughput"]
+
+[options]
+do = "load"
+what = "products"
+connections = 256
+warmup = 10
+seconds = 8

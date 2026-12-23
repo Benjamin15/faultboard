@@ -1,0 +1,16 @@
+id = "dependance-lente"
+title.en = "Slow dependency"
+title.fr = "Dépendance lente"
+description.en = "300 requests are waiting for another service that takes 8 seconds to answer. Meanwhile, do ordinary orders still get an answer in less than a second?"
+description.fr = "300 requêtes attendent un autre service, qui met 8 secondes à répondre. Pendant ce temps, les commandes ordinaires ont-elles encore une réponse en moins d'une seconde ?"
+kind = "trial"
+
+[options]
+heat = 10
+block = "slow"
+held = 300
+do = "pace"
+what = "orders"
+rate = 100
+seconds = 5
+within = 1

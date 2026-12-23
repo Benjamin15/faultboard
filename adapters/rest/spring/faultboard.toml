@@ -1,0 +1,16 @@
+category = "rest"
+
+[tech]
+id = "spring-boot"
+name = "Spring Boot"
+version = "4.2.1"
+url = "https://spring.io/projects/spring-boot"
+guarantee = "reliable"
+profile.en = "Java 25, default settings"
+profile.fr = "Java 25, réglage d'origine"
+notes.en = "Spring MVC on Tomcat with its 200 threads, Jakarta Validation, RestClient calls the other service."
+notes.fr = "Spring MVC sur Tomcat avec ses 200 threads, Jakarta Validation, RestClient appelle l'autre service."
+
+[service]
+build = "."
+port = 8000

@@ -1,0 +1,16 @@
+category = "rest"
+
+[tech]
+id = "fastapi"
+name = "FastAPI"
+version = "0.168.4"
+url = "https://fastapi.tiangolo.com"
+guarantee = "reliable"
+profile.en = "Python, Uvicorn"
+profile.fr = "Python, Uvicorn"
+notes.en = "Python 3.14, fully asynchronous. One Uvicorn process per core, aiohttp calls the other service: httpx collapsed with 256 calls at once."
+notes.fr = "Python 3.14, entièrement asynchrone. Un processus Uvicorn par processeur, aiohttp appelle l'autre service : httpx s'effondrait avec 256 appels à la fois."
+
+[service]
+build = "."
+port = 8000

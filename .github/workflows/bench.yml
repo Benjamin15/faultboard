@@ -39,7 +39,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: Benjamin15/faultboard
-          ref: v2
+          ref: v3
           path: faultboard
           persist-credentials: false
 

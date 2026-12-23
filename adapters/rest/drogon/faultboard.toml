@@ -1,0 +1,15 @@
+category = "rest"
+
+[tech]
+id = "drogon"
+name = "Drogon"
+version = "1.9.14"
+url = "https://github.com/drogonframework/drogon"
+guarantee = "reliable"
+profile = "C++"
+notes.en = "C++20 coroutines, one event loop per core, JsonCpp for JSON. By default Drogon drops the requests in progress when asked to stop: the adapter waits for them."
+notes.fr = "Coroutines C++20, une boucle d'événements par processeur, JsonCpp pour le JSON. À l'arrêt, Drogon perd par défaut les requêtes en cours : l'adaptateur les attend."
+
+[service]
+build = "."
+port = 8000

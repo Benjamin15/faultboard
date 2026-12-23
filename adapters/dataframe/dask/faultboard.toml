@@ -1,0 +1,19 @@
+category = "dataframe"
+
+[tech]
+id = "dask"
+name = "Dask"
+version = "2026.11.0"
+url = "https://www.dask.org"
+guarantee = "exact"
+profile.en = "threads"
+profile.fr = "threads"
+notes.en = "Splits the work into pandas dataframes, one per million rows. A small file does not benefit from it."
+notes.fr = "Découpe le travail en dataframes pandas, un par million de lignes. Un petit fichier n'en profite pas."
+
+[adapter]
+build = ".."
+dockerfile = "dask/Dockerfile"
+
+[adapter.programs]
+query = ["python", "main.py"]

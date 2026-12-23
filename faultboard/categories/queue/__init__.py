@@ -26,8 +26,8 @@ ROOT = Path(__file__).resolve().parents[3]
 class QueueWorkload(Workload):
     """`produce` reçoit des tâches et les confirme, `consume` les fait ressortir."""
 
-    def __init__(self, scenario, programs) -> None:
-        super().__init__(scenario, programs)
+    def __init__(self, scenario, stage) -> None:
+        super().__init__(scenario, stage)
         self.ledger = Ledger()
 
     def env(self) -> dict[str, str]:
@@ -37,7 +37,7 @@ class QueueWorkload(Workload):
         # Des identifiants aléatoires de 64 caractères, impossibles à deviner par un adaptateur.
         jobs = [secrets.token_hex(32) for _ in range(count)]
         self.ledger.sent.update(dict.fromkeys(jobs, now))
-        self.programs.write("produce", jobs)
+        self.stage.write("produce", jobs)
 
     def on_line(self, role: str, line: str, now: float) -> None:
         self.last_activity = now
@@ -46,7 +46,7 @@ class QueueWorkload(Workload):
     def on_restart(self, role: str, index: int) -> None:
         if role == "produce":  # on lui renvoie ce qu'il n'avait pas confirmé
             pending = [job for job in self.ledger.sent if job not in self.ledger.confirmed]
-            self.programs.write("produce", pending)
+            self.stage.write("produce", pending)
 
     def settled(self) -> bool:
         return self.ledger.complete()
@@ -99,8 +99,8 @@ class Queue(Category):
     folder = Path(__file__).parent
     reference = ROOT / "adapters" / "queue" / "postgres"
 
-    def workload(self, scenario, programs) -> QueueWorkload:
-        return QueueWorkload(scenario, programs)
+    def workload(self, scenario, stage) -> QueueWorkload:
+        return QueueWorkload(scenario, stage)
 
     def kept(self, guarantee: str, counts: dict[str, int]) -> bool:
         if guarantee == "at-least-once":
