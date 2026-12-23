@@ -1,8 +1,11 @@
-# Exactement ce qu'écrirait l'auteur d'une techno dans son propre dépôt.
-# Il aurait en plus `release: types: [published]`, pour se mettre à jour à chaque version.
+# Exactement ce qu'écrirait l'auteur d'une techno dans son propre dépôt, à un détail près :
+# il mettrait `release: types: [published]`, pour que sa version s'affiche au classement.
+# Ici, une nouvelle version du banc relance l'exemple et vérifie tout le trajet.
 name: Exemple miniq
 
 on:
+  push:
+    tags: ["v*"]
   workflow_dispatch:
 
 jobs:
