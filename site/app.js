@@ -21,7 +21,8 @@ const ui = {
     clean: "no anomaly",
     recovery: (seconds) => `caught up in ${seconds} s`,
     range: (low, high) => `${low} to ${high}`,
-    against: (label, reference) => `${label} against ${reference}`,
+    ratio: (reference) => `Speed is a ratio against ${reference}, measured on the same machine.`,
+    order: (titles) => `Tests, in order: ${titles}.`,
     version: "Version",
     community: "Community",
     verified: "Verified",
@@ -51,7 +52,8 @@ const ui = {
     clean: "aucune anomalie",
     recovery: (seconds) => `retard rattrapé en ${seconds} s`,
     range: (low, high) => `de ${low} à ${high}`,
-    against: (label, reference) => `${label} face à ${reference}`,
+    ratio: (reference) => `La vitesse est un ratio face à ${reference}, mesuré sur la même machine.`,
+    order: (titles) => `Les tests, dans l'ordre : ${titles}.`,
     version: "Version",
     community: "Communauté",
     verified: "Vérifié",
@@ -218,7 +220,7 @@ function figure(entry, headline) {
     ? ui.range(low, withUnit(metric.high, metric))
     : "";
   return el("div", {},
-    el("dt", { textContent: relative ? ui.against(pick(headline.label), entry.reference) : pick(headline.label) }),
+    el("dt", { textContent: pick(headline.label) }),
     el("dd", {}, relative ? `${number(score(metric), 1)}×` : withUnit(metric.value, metric),
       el("small", { textContent: relative && !range ? withUnit(metric.value, metric) : range })));
 }
@@ -240,14 +242,15 @@ function row(entry, rank, expected = faults(entry)) {
     ...expected.map(({ id, title }) => {
       const scenario = tests.find((test) => test.id === id);
       if (!scenario) {
-        return el("li", { className: "untested" }, marker(null), pick(title), el("br"), ui.untested);
+        return el("li", { className: "untested" }, marker(null), el("span", {}, pick(title), el("br"), ui.untested));
       }
       const lost = losses(scenario);
       return el("li", { className: scenario.kept ? "" : "lost" },
         marker(scenario.kept),
-        pick(scenario.title).replace(/ (?=\S{1,2}$)/, "\u00a0"),
-        scenario.kept ? null : el("br"),
-        scenario.kept ? null : (lost ? plural(lost, ui.loss) : ui.brokenShort));
+        el("span", {},
+          pick(scenario.title).replace(/ (?=\S{1,2}$)/, "\u00a0"),
+          scenario.kept ? null : el("br"),
+          scenario.kept ? null : (lost ? plural(lost, ui.loss) : ui.brokenShort)));
     })) : null;
 
   const figures = el("dl", { className: "figures" }, ...category.headlines.map((headline) => figure(entry, headline)));
@@ -280,13 +283,17 @@ function readable(entry) {
   }
 }
 
-/** Le bandeau montre la panne la plus coûteuse de la catégorie, pas un exemple inventé. */
+/**
+ * Le bandeau montre un vrai résultat : la techno qui rompt le plus de promesses, dans sa pire panne.
+ * Trier par pertes seules désignerait au hasard une techno pour quelques unités d'écart.
+ */
 function feature(entries) {
   const worst = entries
     .flatMap((entry) => faults(entry).map((scenario) => ({ entry, scenario })))
-    .sort((a, b) => losses(b.scenario) - losses(a.scenario))[0];
+    .filter(({ scenario }) => losses(scenario))
+    .sort((a, b) => a.entry.kept - b.entry.kept || losses(b.scenario) - losses(a.scenario))[0];
   const holder = document.getElementById("featured");
-  holder.hidden = !worst || !losses(worst.scenario);
+  holder.hidden = !worst;
   if (holder.hidden) return;
   const { entry: { tech, category }, scenario } = worst;
   const count = scenario.counts.find((item) => item.bad && item.value);
@@ -312,7 +319,12 @@ function show(entries) {
     board.replaceChildren(...sorted.map((entry, position) => row(entry, position + 1, expected)));
   };
   choices(document.getElementById("sorts"), "sort", sorts.map((sort) => sort.label), draw);
-  document.getElementById("tagline").textContent = pick(entries[0].category.tagline);
+  const { category, reference } = entries[0];
+  const relative = category.headlines.some((headline) => find(entries[0], headline).ranked_by === "ratio");
+  document.getElementById("tagline").textContent = [pick(category.tagline), relative && ui.ratio(reference)].filter(Boolean).join(" ");
+  document.getElementById("order").textContent = expected.length
+    ? ui.order(expected.map(({ title }) => pick(title).toLowerCase()).join(", "))
+    : "";
   feature(entries);
   draw(0);
 }

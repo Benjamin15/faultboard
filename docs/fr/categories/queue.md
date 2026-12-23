@@ -63,4 +63,6 @@ Ils suivent tous la documentation officielle de leur techno, et les réglages qu
 
 Quand le réglage d'origine perd des tâches au courant coupé et que l'éditeur en documente un plus sûr, les deux sont mesurés.
 
-La référence est Postgres, avec `SELECT … FOR UPDATE SKIP LOCKED`. Dans un même passage chez GitHub, elle est allée de 8 700 à 12 100 tâches/s : ne tire aucune conclusion d'un écart de débit de moins de 40 %.
+La référence est Postgres, avec `SELECT … FOR UPDATE SKIP LOCKED`. D'une machine de GitHub à l'autre, elle est allée de 17 000 à 25 000 tâches/s : c'est pour ça que le classement utilise le ratio, et qu'un écart de débit de moins de 25 % ne veut rien dire.
+
+Le banc lui-même suit environ 200 000 tâches/s, mesuré avec un relais qui ne fait rien. Il ne freine donc personne, mais le client, si : à 20 000 tâches/s, un programme Python pèse autant que la queue à laquelle il parle. Lis le débit comme « avec ce client », pas comme la limite du serveur.

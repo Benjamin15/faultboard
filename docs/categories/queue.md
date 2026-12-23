@@ -63,4 +63,6 @@ They all follow the official documentation of their technology, and the settings
 
 When the default settings lose tasks during the power cut and the vendor documents a safer one, both are measured.
 
-The reference is Postgres, with `SELECT … FOR UPDATE SKIP LOCKED`. Within a single run on GitHub, it went from 8,700 to 12,100 tasks/s: do not read anything into a throughput gap below 40%.
+The reference is Postgres, with `SELECT … FOR UPDATE SKIP LOCKED`. From one GitHub machine to the next, it went from 17,000 to 25,000 tasks/s: that is why the ranking uses the ratio, and a throughput gap below 25% means nothing.
+
+The bench itself can follow about 200,000 tasks/s, measured with a relay that does nothing. So it does not slow anyone down, but the client does: at 20,000 tasks/s, a Python program weighs as much as the queue it talks to. Read the throughput as "with this client", not as the limit of the server.
