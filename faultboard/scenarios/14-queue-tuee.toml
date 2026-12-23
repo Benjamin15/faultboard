@@ -1,6 +1,6 @@
 id = "queue-tuee"
 title = "Queue tuée"
-description = "La queue est tuée (kill -9) avec des tâches en attente, puis relancée 3 secondes plus tard. Les tâches acceptées survivent-elles ?"
+description = "Les workers font une pause d'une seconde, puis la queue est tuée (kill -9) et relancée 3 secondes plus tard. Les tâches en attente survivent-elles ?"
 kind = "fault"
 jobs = 1800
 rate = 200

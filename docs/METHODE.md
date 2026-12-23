@@ -42,4 +42,5 @@ En débit et en latence, la queue de référence (Postgres) est mesurée juste a
 - **`kill -9` n'est pas une panne de courant.** Le système écrit quand même sur disque ce que le processus lui avait confié. Une queue qui n'appelle jamais `fsync` peut réussir ici et perdre des tâches si la machine s'éteint.
 - **« Réseau muet » est simulé.** Le proxy accepte les nouvelles connexions sans leur répondre, alors qu'un vrai réseau coupé ne répondrait pas du tout.
 - **L'adaptateur compte.** On mesure une queue *et* la façon dont `produce` et `consume` l'utilisent, y compris leur langage. Une autre configuration donnerait d'autres chiffres.
+- **Le bruit des machines.** Sur celle des résultats vérifiés (2 cœurs), Postgres est passé d'environ 5 000 à 9 300 tâches/s d'un essai à l'autre. Un écart de débit de moins de 25 % n'est pas significatif.
 - **Peu de passages.** Trois essais attrapent les défauts francs, pas une perte qui arrive une fois sur mille.

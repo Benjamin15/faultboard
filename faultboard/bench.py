@@ -270,6 +270,10 @@ class Rig:
         if names:
             await docker("rm", "-f", "-v", *names, check=False)
         await asyncio.gather(*(p.task for p in programs if p.task), return_exceptions=True)
+        # Un programme relancé au mauvais moment a pu échapper au premier passage.
+        late = (await docker("ps", "-aq", "--filter", f"name=^{self.run}-", check=False)).split()
+        if late:
+            await docker("rm", "-f", "-v", *late, check=False)
         for side in ("back", "produce", "consume"):
             await docker("network", "rm", f"{self.run}-{side}", check=False)
 

@@ -2,8 +2,8 @@
 // Tout texte venant d'un résultat passe par textContent, jamais par du HTML.
 
 const SHORT = {
-  "reseau-muet-2s": "Réseau muet 2 s",
-  "reseau-muet-30s": "Réseau muet 30 s",
+  "reseau-muet-2s": "Réseau muet 2\u00a0s",
+  "reseau-muet-30s": "Réseau muet 30\u00a0s",
   "connexions-coupees": "Connexions coupées",
   "worker-tue": "Worker tué",
   "queue-tuee": "Queue tuée",
@@ -59,7 +59,9 @@ function trace(scenario) {
   const sentAt = (time) => Math.min(scenario.jobs, time * scenario.rate);
   const span = (done.length - 1) * step;
 
-  const W = 640, H = 230, left = 46, right = 14, top = 26, bottom = 26;
+  // Le dessin suit la largeur de l'écran pour que le texte garde une taille lisible.
+  const narrow = window.innerWidth < 700;
+  const W = narrow ? 350 : 540, H = narrow ? 200 : 230, left = 40, right = 6, top = 26, bottom = 26;
   const x = (time) => left + (time / span) * (W - left - right);
   const y = (count) => H - bottom - (count / scenario.jobs) * (H - top - bottom);
 
@@ -74,7 +76,7 @@ function trace(scenario) {
   chart.append(
     svg("rect", { x: x(start), y: top, width, height: H - top - bottom, class: "window" }),
     label(scenario.fault === "worker_kill" ? "worker tué" : "panne", {
-      x: x(start) + width / 2, y: top - 9, "text-anchor": "middle",
+      x: x(start), y: top - 9,
     }),
     svg("line", { x1: left, x2: W - right, y1: y(0), y2: y(0), class: "axis" }),
     label("0", { x: left - 8, y: y(0) + 4, "text-anchor": "end" }),
@@ -94,7 +96,7 @@ function trace(scenario) {
     chart.append(
       svg("line", { x1: W - right, x2: W - right, y1: y(done.at(-1)), y2: y(scenario.jobs), class: "gap" }),
       label(plural(scenario.lost, "tâche perdue", "tâches perdues"), {
-        x: W - right - 8, y: y(done.at(-1)) + 20, "text-anchor": "end", class: "gap-label",
+        x: W - right, y: top - 9, "text-anchor": "end", class: "gap-label",
       }),
     );
   }
@@ -163,17 +165,18 @@ function row(entry, rank) {
         scenario.kept ? null : (scenario.lost ? plural(scenario.lost, "perdue", "perdues") : "promesse rompue"))));
 
   const figures = el("dl", { className: "figures" },
-    figure(`Débit face à ${reference}`, `${number(ratio(entry), 1)}×`, `${number(debit.throughput)} tâches/s ici`),
+    figure(`Débit face à ${reference}`, `${number(ratio(entry), 1)}×`,
+      `de ${number(debit.spread.throughput[0])} à ${number(debit.spread.throughput[1])} tâches/s`),
     figure("Latence médiane", `${number(latence.p50_ms, 1)} ms`, `99 % sous ${number(latence.p99_ms, 1)} ms`));
 
   const panels = el("div", { className: "faults" });
-  const details = el("details", {}, el("summary", { textContent: "Voir ce qui s'est passé pendant les pannes" }), panels);
+  const details = el("details", {}, el("summary", { textContent: "Voir les pannes en détail" }), panels);
   details.addEventListener("toggle", () => {
     if (panels.childElementCount) return;
     for (const [, scenario] of tests) {
       panels.append(el("article", { className: "fault" },
         el("h3", { textContent: scenario.title }),
-        el("p", { className: "notes", textContent: scenario.description }),
+        el("p", { className: "notes", textContent: scenario.description.replace(/ ([?!:])/g, "\u00a0$1") }),
         verdict(scenario),
         ...trace(scenario)));
     }
@@ -183,7 +186,7 @@ function row(entry, rank) {
 
   return el("li", { className: "entry" },
     el("div", { className: "rank", textContent: rank }),
-    el("div", {}, heading, meta), marks, figures, details);
+    el("div", { className: "title" }, heading, meta), marks, figures, details);
 }
 
 function draw(entries, key) {
