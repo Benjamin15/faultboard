@@ -1,0 +1,496 @@
+{
+ "schema": 1,
+ "harness": "0.4.0",
+ "category": {
+  "id": "rest",
+  "name": {
+   "en": "REST APIs",
+   "fr": "API REST"
+  },
+  "tagline": {
+   "en": "The same small API written with each technology. We count the requests it drops, answers wrongly or leaves waiting.",
+   "fr": "La même petite API écrite avec chaque techno. On compte les requêtes perdues, mal traitées ou laissées en attente."
+  },
+  "unit": {
+   "one": {
+    "en": "request",
+    "fr": "requête"
+   },
+   "many": {
+    "en": "requests",
+    "fr": "requêtes"
+   }
+  },
+  "headlines": [
+   {
+    "label": {
+     "en": "Throughput per core",
+     "fr": "Débit par cœur"
+    },
+    "scenario": "commandes",
+    "metric": "per_core"
+   },
+   {
+    "label": {
+     "en": "Calls to a service",
+     "fr": "Appels à un service"
+    },
+    "scenario": "appels",
+    "metric": "throughput"
+   },
+   {
+    "label": {
+     "en": "Latency",
+     "fr": "Latence"
+    },
+    "scenario": "latence",
+    "metric": "p99"
+   },
+   {
+    "label": {
+     "en": "Memory",
+     "fr": "Mémoire"
+    },
+    "scenario": "commandes",
+    "metric": "memory"
+   }
+  ]
+ },
+ "tech": {
+  "id": "spring-boot",
+  "name": "Spring Boot",
+  "version": "4.2.1",
+  "url": "https://spring.io/projects/spring-boot",
+  "profile": {
+   "en": "Java 25, default settings",
+   "fr": "Java 25, réglage d'origine"
+  },
+  "notes": {
+   "en": "Spring MVC on Tomcat with its 200 threads, Jakarta Validation, RestClient calls the other service.",
+   "fr": "Spring MVC sur Tomcat avec ses 200 threads, Jakarta Validation, RestClient appelle l'autre service."
+  },
+  "guarantee": {
+   "en": "every request gets a correct answer in time",
+   "fr": "chaque requête reçoit une bonne réponse à temps"
+  }
+ },
+ "reference": "Flask",
+ "complete": true,
+ "kept": 3,
+ "faults": 4,
+ "suspect": false,
+ "scenarios": [
+  {
+   "id": "commandes",
+   "title": {
+    "en": "Orders",
+    "fr": "Commandes"
+   },
+   "description": {
+    "en": "64 clients send JSON orders one after the other. The service checks them and answers with the total. The rate is divided by the number of cores the service keeps busy.",
+    "fr": "64 clients envoient des commandes JSON l'une après l'autre. Le service les valide et répond avec le total. Le débit est divisé par le nombre de cœurs que le service occupe."
+   },
+   "kind": "measure",
+   "runs": 3,
+   "metrics": [
+    {
+     "id": "per_core",
+     "label": {
+      "en": "Throughput per core",
+      "fr": "Débit par cœur"
+     },
+     "unit": {
+      "en": "requests/s",
+      "fr": "requêtes/s"
+     },
+     "better": "higher",
+     "digits": 0,
+     "ranked_by": "ratio",
+     "value": 17016.131,
+     "low": 15245.788,
+     "high": 17155.874,
+     "reference": 2845.322
+    },
+    {
+     "id": "memory",
+     "label": {
+      "en": "Memory used",
+      "fr": "Mémoire occupée"
+     },
+     "unit": {
+      "en": "MB",
+      "fr": "Mo"
+     },
+     "better": "lower",
+     "digits": 0,
+     "ranked_by": "ratio",
+     "value": 238.1,
+     "low": 223.6,
+     "high": 241.6,
+     "reference": 195.0
+    }
+   ]
+  },
+  {
+   "id": "appels",
+   "title": {
+    "en": "Calls to a service",
+    "fr": "Appels à un service"
+   },
+   "description": {
+    "en": "256 clients ask for products that the service must fetch from another one, which takes 50 ms to answer. The ideal is 5,120 requests per second.",
+    "fr": "256 clients demandent des produits que le service doit aller chercher chez un autre, qui met 50 ms à répondre. L'idéal est de 5 120 requêtes par seconde."
+   },
+   "kind": "measure",
+   "runs": 3,
+   "metrics": [
+    {
+     "id": "throughput",
+     "label": {
+      "en": "Throughput",
+      "fr": "Débit"
+     },
+     "unit": {
+      "en": "requests/s",
+      "fr": "requêtes/s"
+     },
+     "better": "higher",
+     "digits": 0,
+     "ranked_by": "value",
+     "value": 3732.25,
+     "low": 3720.625,
+     "high": 3732.5,
+     "reference": 767.625
+    }
+   ]
+  },
+  {
+   "id": "latence",
+   "title": {
+    "en": "Latency",
+    "fr": "Latence"
+   },
+   "description": {
+    "en": "500 orders per second, at a steady pace the service can easily follow.",
+    "fr": "500 commandes par seconde, à un rythme régulier que le service suit facilement."
+   },
+   "kind": "measure",
+   "runs": 3,
+   "metrics": [
+    {
+     "id": "p50",
+     "label": {
+      "en": "Median latency",
+      "fr": "Latence médiane"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 0.675,
+     "low": 0.672,
+     "high": 0.678,
+     "reference": 0.891
+    },
+    {
+     "id": "p99",
+     "label": {
+      "en": "99th percentile latency",
+      "fr": "Latence au 99e centile"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 1.35,
+     "low": 1.203,
+     "high": 1.382,
+     "reference": 1.421
+    }
+   ]
+  },
+  {
+   "id": "mille-clients",
+   "title": {
+    "en": "1,000 clients at once",
+    "fr": "1 000 clients d'un coup"
+   },
+   "description": {
+    "en": "1,000 clients connect at the same instant and each send one order. All must get a correct answer in less than 5 seconds.",
+    "fr": "1 000 clients se connectent au même instant et envoient chacun une commande. Tous doivent avoir une bonne réponse en moins de 5 secondes."
+   },
+   "kind": "trial",
+   "runs": 3,
+   "kept": true,
+   "counts": [
+    {
+     "id": "lost",
+     "one": {
+      "en": "dropped request",
+      "fr": "requête perdue"
+     },
+     "many": {
+      "en": "dropped requests",
+      "fr": "requêtes perdues"
+     },
+     "bad": true,
+     "value": 0
+    },
+    {
+     "id": "wrong",
+     "one": {
+      "en": "wrong answer",
+      "fr": "mauvaise réponse"
+     },
+     "many": {
+      "en": "wrong answers",
+      "fr": "mauvaises réponses"
+     },
+     "bad": true,
+     "value": 0
+    },
+    {
+     "id": "late",
+     "one": {
+      "en": "answer too late",
+      "fr": "réponse trop tardive"
+     },
+     "many": {
+      "en": "answers too late",
+      "fr": "réponses trop tardives"
+     },
+     "bad": true,
+     "value": 0
+    },
+    {
+     "id": "accepted",
+     "one": {
+      "en": "invalid request accepted",
+      "fr": "requête invalide acceptée"
+     },
+     "many": {
+      "en": "invalid requests accepted",
+      "fr": "requêtes invalides acceptées"
+     },
+     "bad": true,
+     "value": 0
+    }
+   ],
+   "restarts": 0
+  },
+  {
+   "id": "dependance-lente",
+   "title": {
+    "en": "Slow dependency",
+    "fr": "Dépendance lente"
+   },
+   "description": {
+    "en": "300 requests are waiting for another service that takes 8 seconds to answer. Meanwhile, do ordinary orders still get an answer in less than a second?",
+    "fr": "300 requêtes attendent un autre service, qui met 8 secondes à répondre. Pendant ce temps, les commandes ordinaires ont-elles encore une réponse en moins d'une seconde ?"
+   },
+   "kind": "trial",
+   "runs": 3,
+   "kept": false,
+   "counts": [
+    {
+     "id": "lost",
+     "one": {
+      "en": "dropped request",
+      "fr": "requête perdue"
+     },
+     "many": {
+      "en": "dropped requests",
+      "fr": "requêtes perdues"
+     },
+     "bad": true,
+     "value": 0
+    },
+    {
+     "id": "wrong",
+     "one": {
+      "en": "wrong answer",
+      "fr": "mauvaise réponse"
+     },
+     "many": {
+      "en": "wrong answers",
+      "fr": "mauvaises réponses"
+     },
+     "bad": true,
+     "value": 0
+    },
+    {
+     "id": "late",
+     "one": {
+      "en": "answer too late",
+      "fr": "réponse trop tardive"
+     },
+     "many": {
+      "en": "answers too late",
+      "fr": "réponses trop tardives"
+     },
+     "bad": true,
+     "value": 499
+    },
+    {
+     "id": "accepted",
+     "one": {
+      "en": "invalid request accepted",
+      "fr": "requête invalide acceptée"
+     },
+     "many": {
+      "en": "invalid requests accepted",
+      "fr": "requêtes invalides acceptées"
+     },
+     "bad": true,
+     "value": 0
+    }
+   ],
+   "restarts": 0
+  },
+  {
+   "id": "clients-lents",
+   "title": {
+    "en": "Slow clients",
+    "fr": "Clients lents"
+   },
+   "description": {
+    "en": "300 clients start sending a request and never finish it, as on a bad mobile network. Do the others still get an answer in less than a second?",
+    "fr": "300 clients commencent une requête et ne la finissent jamais, comme sur un mauvais réseau mobile. Les autres ont-ils encore une réponse en moins d'une seconde ?"
+   },
+   "kind": "trial",
+   "runs": 3,
+   "kept": true,
+   "counts": [
+    {
+     "id": "lost",
+     "one": {
+      "en": "dropped request",
+      "fr": "requête perdue"
+     },
+     "many": {
+      "en": "dropped requests",
+      "fr": "requêtes perdues"
+     },
+     "bad": true,
+     "value": 0
+    },
+    {
+     "id": "wrong",
+     "one": {
+      "en": "wrong answer",
+      "fr": "mauvaise réponse"
+     },
+     "many": {
+      "en": "wrong answers",
+      "fr": "mauvaises réponses"
+     },
+     "bad": true,
+     "value": 0
+    },
+    {
+     "id": "late",
+     "one": {
+      "en": "answer too late",
+      "fr": "réponse trop tardive"
+     },
+     "many": {
+      "en": "answers too late",
+      "fr": "réponses trop tardives"
+     },
+     "bad": true,
+     "value": 0
+    },
+    {
+     "id": "accepted",
+     "one": {
+      "en": "invalid request accepted",
+      "fr": "requête invalide acceptée"
+     },
+     "many": {
+      "en": "invalid requests accepted",
+      "fr": "requêtes invalides acceptées"
+     },
+     "bad": true,
+     "value": 0
+    }
+   ],
+   "restarts": 0
+  },
+  {
+   "id": "redeploiement",
+   "title": {
+    "en": "Redeployment",
+    "fr": "Redéploiement"
+   },
+   "description": {
+    "en": "The service is asked to stop (SIGTERM) while it is handling 8 requests. Does it finish them before leaving?",
+    "fr": "On demande au service de s'arrêter (SIGTERM) pendant qu'il traite 8 requêtes. Les termine-t-il avant de partir ?"
+   },
+   "kind": "trial",
+   "runs": 3,
+   "kept": true,
+   "counts": [
+    {
+     "id": "lost",
+     "one": {
+      "en": "dropped request",
+      "fr": "requête perdue"
+     },
+     "many": {
+      "en": "dropped requests",
+      "fr": "requêtes perdues"
+     },
+     "bad": true,
+     "value": 0
+    },
+    {
+     "id": "wrong",
+     "one": {
+      "en": "wrong answer",
+      "fr": "mauvaise réponse"
+     },
+     "many": {
+      "en": "wrong answers",
+      "fr": "mauvaises réponses"
+     },
+     "bad": true,
+     "value": 0
+    },
+    {
+     "id": "late",
+     "one": {
+      "en": "answer too late",
+      "fr": "réponse trop tardive"
+     },
+     "many": {
+      "en": "answers too late",
+      "fr": "réponses trop tardives"
+     },
+     "bad": true,
+     "value": 0
+    },
+    {
+     "id": "accepted",
+     "one": {
+      "en": "invalid request accepted",
+      "fr": "requête invalide acceptée"
+     },
+     "many": {
+      "en": "invalid requests accepted",
+      "fr": "requêtes invalides acceptées"
+     },
+     "bad": true,
+     "value": 0
+    }
+   ],
+   "restarts": 0
+  }
+ ],
+ "machine": {
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "cores": 4,
+  "system": "Linux 7.0.0-1020-azure",
+  "docker": "28.0.4"
+ },
+ "measured_at": "2026-12-23T23:09:42+00:00"
+}

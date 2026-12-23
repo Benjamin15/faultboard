@@ -1,0 +1,804 @@
+{
+ "schema": 1,
+ "harness": "0.4.0",
+ "category": {
+  "id": "dataframe",
+  "name": {
+   "en": "Dataframes",
+   "fr": "Dataframes"
+  },
+  "tagline": {
+   "en": "The same ten questions asked to the same files. We count the wrong answers, and those that never come because memory runs out.",
+   "fr": "Les mêmes dix questions posées aux mêmes fichiers. On compte les réponses fausses, et celles qui n'arrivent jamais faute de mémoire."
+  },
+  "unit": {
+   "one": {
+    "en": "question",
+    "fr": "question"
+   },
+   "many": {
+    "en": "questions",
+    "fr": "questions"
+   }
+  },
+  "headlines": [
+   {
+    "label": {
+     "en": "Small",
+     "fr": "Petit"
+    },
+    "scenario": "petit",
+    "metric": "speed"
+   },
+   {
+    "label": {
+     "en": "Medium",
+     "fr": "Moyen"
+    },
+    "scenario": "moyen",
+    "metric": "speed"
+   },
+   {
+    "label": {
+     "en": "Large",
+     "fr": "Grand"
+    },
+    "scenario": "grand",
+    "metric": "speed"
+   }
+  ]
+ },
+ "tech": {
+  "id": "duckdb",
+  "name": "DuckDB",
+  "version": "2.0.1",
+  "url": "https://duckdb.org",
+  "profile": {
+   "en": "SQL",
+   "fr": "SQL"
+  },
+  "notes": {
+   "en": "An SQL engine rather than a dataframe in the strict sense, but it answers the same questions. Allowed to spill to disk above 60% of the memory.",
+   "fr": "Un moteur SQL plutôt qu'un dataframe au sens strict, mais il répond aux mêmes questions. Peut déborder sur le disque au-delà de 60 % de la mémoire."
+  },
+  "guarantee": {
+   "en": "the exact answer to every question",
+   "fr": "la réponse exacte à chaque question"
+  }
+ },
+ "reference": "pandas",
+ "complete": true,
+ "kept": 3,
+ "faults": 4,
+ "suspect": false,
+ "scenarios": [
+  {
+   "id": "petit",
+   "title": {
+    "en": "Small",
+    "fr": "Petit"
+   },
+   "description": {
+    "en": "100,000 rows, about 2 MB on disk.",
+    "fr": "100 000 lignes, environ 2 Mo sur le disque."
+   },
+   "kind": "measure",
+   "runs": 3,
+   "metrics": [
+    {
+     "id": "speed",
+     "label": {
+      "en": "Speed",
+      "fr": "Vitesse"
+     },
+     "unit": {
+      "en": "questions/s",
+      "fr": "questions/s"
+     },
+     "better": "higher",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 196.537,
+     "low": 192.097,
+     "high": 199.026,
+     "reference": 107.114
+    },
+    {
+     "id": "filter",
+     "label": {
+      "en": "Filter",
+      "fr": "Filtrer"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 3.524,
+     "low": 3.52,
+     "high": 3.59,
+     "reference": 6.029
+    },
+    {
+     "id": "group",
+     "label": {
+      "en": "Group, few groups",
+      "fr": "Grouper, peu de groupes"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 2.798,
+     "low": 2.76,
+     "high": 2.815,
+     "reference": 9.524
+    },
+    {
+     "id": "top",
+     "label": {
+      "en": "Group, many groups",
+      "fr": "Grouper, beaucoup de groupes"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 3.827,
+     "low": 3.806,
+     "high": 3.978,
+     "reference": 6.334
+    },
+    {
+     "id": "join",
+     "label": {
+      "en": "Join",
+      "fr": "Joindre"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 3.819,
+     "low": 3.68,
+     "high": 3.874,
+     "reference": 7.365
+    },
+    {
+     "id": "latest",
+     "label": {
+      "en": "Last row of each group",
+      "fr": "Dernière ligne par groupe"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 5.099,
+     "low": 5.067,
+     "high": 5.327,
+     "reference": 7.431
+    },
+    {
+     "id": "distinct",
+     "label": {
+      "en": "Count distinct values",
+      "fr": "Compter les valeurs distinctes"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 7.483,
+     "low": 7.041,
+     "high": 7.574,
+     "reference": 8.391
+    },
+    {
+     "id": "pivot",
+     "label": {
+      "en": "Pivot table",
+      "fr": "Tableau croisé"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 5.051,
+     "low": 5.006,
+     "high": 5.145,
+     "reference": 11.435
+    },
+    {
+     "id": "rolling",
+     "label": {
+      "en": "Moving average",
+      "fr": "Moyenne mobile"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 3.984,
+     "low": 3.901,
+     "high": 4.015,
+     "reference": 12.849
+    },
+    {
+     "id": "text",
+     "label": {
+      "en": "Split text",
+      "fr": "Découper du texte"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 2.492,
+     "low": 2.44,
+     "high": 2.641,
+     "reference": 8.261
+    },
+    {
+     "id": "csv",
+     "label": {
+      "en": "Read a CSV",
+      "fr": "Lire un CSV"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 42.958,
+     "low": 42.923,
+     "high": 43.22,
+     "reference": 24.021
+    }
+   ]
+  },
+  {
+   "id": "moyen",
+   "title": {
+    "en": "Medium",
+    "fr": "Moyen"
+   },
+   "description": {
+    "en": "1 million rows, about 20 MB on disk.",
+    "fr": "1 million de lignes, environ 20 Mo sur le disque."
+   },
+   "kind": "measure",
+   "runs": 3,
+   "metrics": [
+    {
+     "id": "speed",
+     "label": {
+      "en": "Speed",
+      "fr": "Vitesse"
+     },
+     "unit": {
+      "en": "questions/s",
+      "fr": "questions/s"
+     },
+     "better": "higher",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 38.457,
+     "low": 37.604,
+     "high": 39.204,
+     "reference": 15.937
+    },
+    {
+     "id": "filter",
+     "label": {
+      "en": "Filter",
+      "fr": "Filtrer"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 14.248,
+     "low": 14.134,
+     "high": 14.336,
+     "reference": 34.309
+    },
+    {
+     "id": "group",
+     "label": {
+      "en": "Group, few groups",
+      "fr": "Grouper, peu de groupes"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 10.223,
+     "low": 10.177,
+     "high": 10.418,
+     "reference": 36.935
+    },
+    {
+     "id": "top",
+     "label": {
+      "en": "Group, many groups",
+      "fr": "Grouper, beaucoup de groupes"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 39.05,
+     "low": 39.015,
+     "high": 39.261,
+     "reference": 47.663
+    },
+    {
+     "id": "join",
+     "label": {
+      "en": "Join",
+      "fr": "Joindre"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 16.412,
+     "low": 16.069,
+     "high": 16.92,
+     "reference": 33.038
+    },
+    {
+     "id": "latest",
+     "label": {
+      "en": "Last row of each group",
+      "fr": "Dernière ligne par groupe"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 52.584,
+     "low": 51.708,
+     "high": 55.72,
+     "reference": 65.294
+    },
+    {
+     "id": "distinct",
+     "label": {
+      "en": "Count distinct values",
+      "fr": "Compter les valeurs distinctes"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 53.603,
+     "low": 49.827,
+     "high": 56.71,
+     "reference": 87.349
+    },
+    {
+     "id": "pivot",
+     "label": {
+      "en": "Pivot table",
+      "fr": "Tableau croisé"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 29.804,
+     "low": 29.016,
+     "high": 30.029,
+     "reference": 69.498
+    },
+    {
+     "id": "rolling",
+     "label": {
+      "en": "Moving average",
+      "fr": "Moyenne mobile"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 18.148,
+     "low": 16.733,
+     "high": 18.692,
+     "reference": 105.037
+    },
+    {
+     "id": "text",
+     "label": {
+      "en": "Split text",
+      "fr": "Découper du texte"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 9.669,
+     "low": 9.644,
+     "high": 9.738,
+     "reference": 76.555
+    },
+    {
+     "id": "csv",
+     "label": {
+      "en": "Read a CSV",
+      "fr": "Lire un CSV"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 102.467,
+     "low": 102.037,
+     "high": 108.649,
+     "reference": 149.943
+    }
+   ]
+  },
+  {
+   "id": "grand",
+   "title": {
+    "en": "Large",
+    "fr": "Grand"
+   },
+   "description": {
+    "en": "10 million rows, about 200 MB on disk.",
+    "fr": "10 millions de lignes, environ 200 Mo sur le disque."
+   },
+   "kind": "measure",
+   "runs": 3,
+   "metrics": [
+    {
+     "id": "speed",
+     "label": {
+      "en": "Speed",
+      "fr": "Vitesse"
+     },
+     "unit": {
+      "en": "questions/s",
+      "fr": "questions/s"
+     },
+     "better": "higher",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 8.544,
+     "low": 8.531,
+     "high": 8.763,
+     "reference": 1.827
+    },
+    {
+     "id": "filter",
+     "label": {
+      "en": "Filter",
+      "fr": "Filtrer"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 60.825,
+     "low": 56.639,
+     "high": 61.3,
+     "reference": 304.72
+    },
+    {
+     "id": "group",
+     "label": {
+      "en": "Group, few groups",
+      "fr": "Grouper, peu de groupes"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 40.688,
+     "low": 40.092,
+     "high": 41.522,
+     "reference": 323.996
+    },
+    {
+     "id": "top",
+     "label": {
+      "en": "Group, many groups",
+      "fr": "Grouper, beaucoup de groupes"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 240.822,
+     "low": 240.233,
+     "high": 247.291,
+     "reference": 663.518
+    },
+    {
+     "id": "join",
+     "label": {
+      "en": "Join",
+      "fr": "Joindre"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 107.26,
+     "low": 105.989,
+     "high": 108.933,
+     "reference": 323.431
+    },
+    {
+     "id": "latest",
+     "label": {
+      "en": "Last row of each group",
+      "fr": "Dernière ligne par groupe"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 339.075,
+     "low": 336.947,
+     "high": 339.559,
+     "reference": 731.776
+    },
+    {
+     "id": "distinct",
+     "label": {
+      "en": "Count distinct values",
+      "fr": "Compter les valeurs distinctes"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 318.152,
+     "low": 315.405,
+     "high": 318.543,
+     "reference": 1476.566
+    },
+    {
+     "id": "pivot",
+     "label": {
+      "en": "Pivot table",
+      "fr": "Tableau croisé"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 110.412,
+     "low": 109.54,
+     "high": 114.518,
+     "reference": 612.969
+    },
+    {
+     "id": "rolling",
+     "label": {
+      "en": "Moving average",
+      "fr": "Moyenne mobile"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 67.12,
+     "low": 63.24,
+     "high": 68.571,
+     "reference": 1156.396
+    },
+    {
+     "id": "text",
+     "label": {
+      "en": "Split text",
+      "fr": "Découper du texte"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 81.322,
+     "low": 78.749,
+     "high": 82.684,
+     "reference": 958.662
+    },
+    {
+     "id": "csv",
+     "label": {
+      "en": "Read a CSV",
+      "fr": "Lire un CSV"
+     },
+     "unit": "ms",
+     "better": "lower",
+     "digits": 1,
+     "ranked_by": "ratio",
+     "value": 109.91,
+     "low": 106.992,
+     "high": 112.142,
+     "reference": 151.92
+    }
+   ]
+  },
+  {
+   "id": "grands-identifiants",
+   "title": {
+    "en": "19-digit identifiers",
+    "fr": "Identifiants à 19 chiffres"
+   },
+   "description": {
+    "en": "Customer numbers have 19 digits, and 1% of orders have none. Stored as a floating-point number, they would be rounded: several customers would become one, without any error.",
+    "fr": "Les numéros de client ont 19 chiffres, et 1 % des commandes n'en ont pas. Rangés dans un nombre à virgule, ils seraient arrondis : plusieurs clients n'en feraient plus qu'un, sans la moindre erreur."
+   },
+   "kind": "trial",
+   "runs": 1,
+   "kept": true,
+   "counts": [
+    {
+     "id": "wrong",
+     "one": {
+      "en": "wrong answer",
+      "fr": "réponse fausse"
+     },
+     "many": {
+      "en": "wrong answers",
+      "fr": "réponses fausses"
+     },
+     "bad": true,
+     "value": 0
+    },
+    {
+     "id": "missing",
+     "one": {
+      "en": "question without an answer",
+      "fr": "question sans réponse"
+     },
+     "many": {
+      "en": "questions without an answer",
+      "fr": "questions sans réponse"
+     },
+     "bad": true,
+     "value": 0
+    }
+   ],
+   "restarts": 0
+  },
+  {
+   "id": "grandes-sommes",
+   "title": {
+    "en": "Sums above 32 bits",
+    "fr": "Sommes au-delà de 32 bits"
+   },
+   "description": {
+    "en": "Quantities fit in 32 bits, but not their total. If the sum stays in the same type, it overflows and the answer is wrong, without any error.",
+    "fr": "Les quantités tiennent sur 32 bits, mais pas leur total. Si la somme garde le même type, elle déborde et la réponse est fausse, sans la moindre erreur."
+   },
+   "kind": "trial",
+   "runs": 1,
+   "kept": true,
+   "counts": [
+    {
+     "id": "wrong",
+     "one": {
+      "en": "wrong answer",
+      "fr": "réponse fausse"
+     },
+     "many": {
+      "en": "wrong answers",
+      "fr": "réponses fausses"
+     },
+     "bad": true,
+     "value": 0
+    },
+    {
+     "id": "missing",
+     "one": {
+      "en": "question without an answer",
+      "fr": "question sans réponse"
+     },
+     "many": {
+      "en": "questions without an answer",
+      "fr": "questions sans réponse"
+     },
+     "bad": true,
+     "value": 0
+    }
+   ],
+   "restarts": 0
+  },
+  {
+   "id": "memoire-1g",
+   "title": {
+    "en": "1 GB of memory",
+    "fr": "1 Go de mémoire"
+   },
+   "description": {
+    "en": "20 million rows to process with 1 GB of memory. The columns each question needs weigh up to 560 MB on their own. A dataframe that runs out of memory is killed.",
+    "fr": "20 millions de lignes à traiter avec 1 Go de mémoire. Les colonnes utiles à une question pèsent jusqu'à 560 Mo à elles seules. Un dataframe qui dépasse est tué."
+   },
+   "kind": "trial",
+   "runs": 3,
+   "kept": true,
+   "counts": [
+    {
+     "id": "wrong",
+     "one": {
+      "en": "wrong answer",
+      "fr": "réponse fausse"
+     },
+     "many": {
+      "en": "wrong answers",
+      "fr": "réponses fausses"
+     },
+     "bad": true,
+     "value": 0
+    },
+    {
+     "id": "missing",
+     "one": {
+      "en": "question without an answer",
+      "fr": "question sans réponse"
+     },
+     "many": {
+      "en": "questions without an answer",
+      "fr": "questions sans réponse"
+     },
+     "bad": true,
+     "value": 0
+    }
+   ],
+   "restarts": 0
+  },
+  {
+   "id": "memoire-512m",
+   "title": {
+    "en": "512 MB of memory",
+    "fr": "512 Mo de mémoire"
+   },
+   "description": {
+    "en": "20 million rows to process with 512 MB of memory. The columns each question needs weigh up to 560 MB on their own. A dataframe that runs out of memory is killed.",
+    "fr": "20 millions de lignes à traiter avec 512 Mo de mémoire. Les colonnes utiles à une question pèsent jusqu'à 560 Mo à elles seules. Un dataframe qui dépasse est tué."
+   },
+   "kind": "trial",
+   "runs": 3,
+   "kept": false,
+   "counts": [
+    {
+     "id": "wrong",
+     "one": {
+      "en": "wrong answer",
+      "fr": "réponse fausse"
+     },
+     "many": {
+      "en": "wrong answers",
+      "fr": "réponses fausses"
+     },
+     "bad": true,
+     "value": 0
+    },
+    {
+     "id": "missing",
+     "one": {
+      "en": "question without an answer",
+      "fr": "question sans réponse"
+     },
+     "many": {
+      "en": "questions without an answer",
+      "fr": "questions sans réponse"
+     },
+     "bad": true,
+     "value": 1
+    }
+   ],
+   "restarts": 1
+  }
+ ],
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) 6975P-C",
+  "cores": 4,
+  "system": "Linux 7.0.0-1018-aws",
+  "docker": "28.0.4"
+ },
+ "measured_at": "2026-12-23T22:13:45+00:00"
+}

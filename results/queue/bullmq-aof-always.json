@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "harness": "0.3.0",
+ "harness": "0.4.0",
  "category": {
   "id": "queue",
   "name": {
@@ -90,10 +90,10 @@
      "better": "higher",
      "digits": 0,
      "ranked_by": "ratio",
-     "value": 8297.527,
-     "low": 7978.17,
-     "high": 8551.8,
-     "reference": 25031.291
+     "value": 8750.56,
+     "low": 8406.929,
+     "high": 8765.361,
+     "reference": 25283.285
     }
    ]
   },
@@ -120,10 +120,10 @@
      "better": "lower",
      "digits": 1,
      "ranked_by": "ratio",
-     "value": 1.346,
-     "low": 1.337,
-     "high": 1.365,
-     "reference": 5.84
+     "value": 1.297,
+     "low": 1.291,
+     "high": 1.318,
+     "reference": 5.76
     },
     {
      "id": "p99",
@@ -135,10 +135,10 @@
      "better": "lower",
      "digits": 1,
      "ranked_by": "ratio",
-     "value": 2.334,
-     "low": 2.326,
-     "high": 2.368,
-     "reference": 11.022
+     "value": 2.299,
+     "low": 2.296,
+     "high": 2.302,
+     "reference": 10.868
     }
    ]
   },
@@ -154,7 +154,6 @@
    },
    "kind": "fault",
    "runs": 3,
-   "fault": "network_stall",
    "kept": true,
    "counts": [
     {
@@ -210,8 +209,9 @@
      "value": 0
     }
    ],
-   "recovery_s": 0.07,
    "restarts": 0,
+   "fault": "network_stall",
+   "recovery_s": 0.07,
    "bypassed": 0,
    "timeline": {
     "step_s": 0.5,
@@ -253,7 +253,6 @@
    },
    "kind": "fault",
    "runs": 1,
-   "fault": "network_stall",
    "kept": true,
    "counts": [
     {
@@ -309,8 +308,9 @@
      "value": 0
     }
    ],
-   "recovery_s": 0.82,
    "restarts": 0,
+   "fault": "network_stall",
+   "recovery_s": 0.8,
    "bypassed": 0,
    "timeline": {
     "step_s": 0.5,
@@ -381,8 +381,8 @@
      0,
      0,
      0,
-     2868,
-     3333,
+     2886,
+     3315,
      100,
      100,
      100,
@@ -408,7 +408,6 @@
    },
    "kind": "fault",
    "runs": 3,
-   "fault": "network_reset",
    "kept": true,
    "counts": [
     {
@@ -464,8 +463,9 @@
      "value": 0
     }
    ],
-   "recovery_s": 0.2,
    "restarts": 0,
+   "fault": "network_reset",
+   "recovery_s": 0.19,
    "bypassed": 0,
    "timeline": {
     "step_s": 0.5,
@@ -513,7 +513,6 @@
    },
    "kind": "fault",
    "runs": 3,
-   "fault": "program_kill",
    "kept": true,
    "counts": [
     {
@@ -569,8 +568,9 @@
      "value": 0
     }
    ],
-   "recovery_s": 11.97,
    "restarts": 0,
+   "fault": "program_kill",
+   "recovery_s": 11.97,
    "bypassed": 0,
    "timeline": {
     "step_s": 0.5,
@@ -627,7 +627,107 @@
    },
    "kind": "fault",
    "runs": 3,
+   "kept": true,
+   "counts": [
+    {
+     "id": "lost",
+     "one": {
+      "en": "lost task",
+      "fr": "tâche perdue"
+     },
+     "many": {
+      "en": "lost tasks",
+      "fr": "tâches perdues"
+     },
+     "bad": true,
+     "value": 0
+    },
+    {
+     "id": "duplicates",
+     "one": {
+      "en": "duplicate",
+      "fr": "doublon"
+     },
+     "many": {
+      "en": "duplicates",
+      "fr": "doublons"
+     },
+     "bad": false,
+     "value": 0
+    },
+    {
+     "id": "refused",
+     "one": {
+      "en": "task never accepted",
+      "fr": "tâche jamais acceptée"
+     },
+     "many": {
+      "en": "tasks never accepted",
+      "fr": "tâches jamais acceptées"
+     },
+     "bad": false,
+     "value": 0
+    },
+    {
+     "id": "unknown",
+     "one": {
+      "en": "unexpected line",
+      "fr": "ligne inattendue"
+     },
+     "many": {
+      "en": "unexpected lines",
+      "fr": "lignes inattendues"
+     },
+     "bad": false,
+     "value": 0
+    }
+   ],
+   "restarts": 0,
    "fault": "service_kill",
+   "recovery_s": 1.14,
+   "bypassed": 0,
+   "timeline": {
+    "step_s": 0.5,
+    "done": [
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1098,
+     100,
+     0,
+     0
+    ],
+    "total": 1800,
+    "rate": 200,
+    "fault_start_s": 4.08,
+    "fault_end_s": 7.08
+   }
+  },
+  {
+   "id": "courant-coupe",
+   "title": {
+    "en": "Power cut",
+    "fr": "Courant coupé"
+   },
+   "description": {
+    "en": "Workers pause for one second, then the queue's machine loses power for 3 seconds. Only what had really reached the disk is kept.",
+    "fr": "Les workers font une pause d'une seconde, puis la machine de la queue perd le courant pendant 3 secondes. Seul ce qui était vraiment écrit sur le disque est conservé."
+   },
+   "kind": "fault",
+   "runs": 3,
    "kept": true,
    "counts": [
     {
@@ -683,8 +783,9 @@
      "value": 0
     }
    ],
-   "recovery_s": 1.14,
    "restarts": 0,
+   "fault": "power_cut",
+   "recovery_s": 1.17,
    "bypassed": 0,
    "timeline": {
     "step_s": 0.5,
@@ -695,110 +796,9 @@
      100,
      100,
      100,
-     2,
-     0,
      1,
      0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     1097,
-     100,
-     0,
-     0
-    ],
-    "total": 1800,
-    "rate": 200,
-    "fault_start_s": 4.08,
-    "fault_end_s": 7.08
-   }
-  },
-  {
-   "id": "courant-coupe",
-   "title": {
-    "en": "Power cut",
-    "fr": "Courant coupé"
-   },
-   "description": {
-    "en": "Workers pause for one second, then the queue's machine loses power for 3 seconds. Only what had really reached the disk is kept.",
-    "fr": "Les workers font une pause d'une seconde, puis la machine de la queue perd le courant pendant 3 secondes. Seul ce qui était vraiment écrit sur le disque est conservé."
-   },
-   "kind": "fault",
-   "runs": 3,
-   "fault": "power_cut",
-   "kept": true,
-   "counts": [
-    {
-     "id": "lost",
-     "one": {
-      "en": "lost task",
-      "fr": "tâche perdue"
-     },
-     "many": {
-      "en": "lost tasks",
-      "fr": "tâches perdues"
-     },
-     "bad": true,
-     "value": 0
-    },
-    {
-     "id": "duplicates",
-     "one": {
-      "en": "duplicate",
-      "fr": "doublon"
-     },
-     "many": {
-      "en": "duplicates",
-      "fr": "doublons"
-     },
-     "bad": false,
-     "value": 2
-    },
-    {
-     "id": "refused",
-     "one": {
-      "en": "task never accepted",
-      "fr": "tâche jamais acceptée"
-     },
-     "many": {
-      "en": "tasks never accepted",
-      "fr": "tâches jamais acceptées"
-     },
-     "bad": false,
-     "value": 0
-    },
-    {
-     "id": "unknown",
-     "one": {
-      "en": "unexpected line",
-      "fr": "ligne inattendue"
-     },
-     "many": {
-      "en": "unexpected lines",
-      "fr": "lignes inattendues"
-     },
-     "bad": false,
-     "value": 0
-    }
-   ],
-   "recovery_s": 1.17,
-   "restarts": 0,
-   "bypassed": 0,
-   "timeline": {
-    "step_s": 0.5,
-    "done": [
-     100,
-     100,
-     100,
-     100,
-     100,
-     100,
-     2,
-     0,
-     0,
+     1,
      0,
      0,
      0,
@@ -813,8 +813,8 @@
     ],
     "total": 1800,
     "rate": 200,
-    "fault_start_s": 4.23,
-    "fault_end_s": 7.23
+    "fault_start_s": 4.22,
+    "fault_end_s": 7.22
    }
   }
  ],
@@ -824,5 +824,5 @@
   "system": "Linux 7.0.0-1018-aws",
   "docker": "28.0.4"
  },
- "measured_at": "2026-12-23T15:50:26+00:00"
+ "measured_at": "2026-12-23T22:17:21+00:00"
 }

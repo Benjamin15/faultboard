@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "harness": "0.3.0",
+ "harness": "0.4.0",
  "category": {
   "id": "queue",
   "name": {
@@ -90,10 +90,10 @@
      "better": "higher",
      "digits": 0,
      "ranked_by": "ratio",
-     "value": 16570.119,
-     "low": 15226.921,
-     "high": 18783.203,
-     "reference": 22204.875
+     "value": 15476.278,
+     "low": 14294.588,
+     "high": 15512.712,
+     "reference": 19687.544
     }
    ]
   },
@@ -120,10 +120,10 @@
      "better": "lower",
      "digits": 1,
      "ranked_by": "ratio",
-     "value": 1.053,
-     "low": 1.048,
-     "high": 1.097,
-     "reference": 5.839
+     "value": 1.084,
+     "low": 1.08,
+     "high": 1.087,
+     "reference": 5.97
     },
     {
      "id": "p99",
@@ -135,10 +135,10 @@
      "better": "lower",
      "digits": 1,
      "ranked_by": "ratio",
-     "value": 57.423,
-     "low": 47.655,
-     "high": 69.983,
-     "reference": 11.595
+     "value": 67.659,
+     "low": 48.713,
+     "high": 103.53,
+     "reference": 10.877
     }
    ]
   },
@@ -154,7 +154,6 @@
    },
    "kind": "fault",
    "runs": 3,
-   "fault": "network_stall",
    "kept": true,
    "counts": [
     {
@@ -210,8 +209,9 @@
      "value": 0
     }
    ],
-   "recovery_s": 0.04,
    "restarts": 0,
+   "fault": "network_stall",
+   "recovery_s": 0.04,
    "bypassed": 0,
    "timeline": {
     "step_s": 0.5,
@@ -225,8 +225,8 @@
      0,
      0,
      0,
-     0,
-     501,
+     1,
+     500,
      100,
      100,
      100,
@@ -253,7 +253,6 @@
    },
    "kind": "fault",
    "runs": 1,
-   "fault": "network_stall",
    "kept": true,
    "counts": [
     {
@@ -309,8 +308,9 @@
      "value": 0
     }
    ],
-   "recovery_s": 6.42,
    "restarts": 0,
+   "fault": "network_stall",
+   "recovery_s": 6.44,
    "bypassed": 0,
    "timeline": {
     "step_s": 0.5,
@@ -415,7 +415,6 @@
    },
    "kind": "fault",
    "runs": 3,
-   "fault": "network_reset",
    "kept": true,
    "counts": [
     {
@@ -471,8 +470,9 @@
      "value": 0
     }
    ],
-   "recovery_s": 1.1,
    "restarts": 0,
+   "fault": "network_reset",
+   "recovery_s": 1.1,
    "bypassed": 0,
    "timeline": {
     "step_s": 0.5,
@@ -520,7 +520,6 @@
    },
    "kind": "fault",
    "runs": 3,
-   "fault": "program_kill",
    "kept": true,
    "counts": [
     {
@@ -576,42 +575,43 @@
      "value": 0
     }
    ],
-   "recovery_s": 9.69,
    "restarts": 0,
+   "fault": "program_kill",
+   "recovery_s": 9.52,
    "bypassed": 0,
    "timeline": {
     "step_s": 0.5,
     "done": [
-     31,
-     46,
-     40,
-     40,
+     33,
      42,
-     38,
-     16,
-     18,
-     22,
-     20,
-     24,
-     18,
-     17,
-     19,
+     40,
+     43,
+     40,
+     39,
+     21,
      17,
      21,
+     20,
+     17,
+     22,
+     22,
+     19,
+     21,
+     17,
+     2,
      0,
      0,
      0,
      0,
-     1,
-     25,
-     25,
      25,
      25,
      25,
      25,
      25,
      24,
-     11,
+     25,
+     25,
+     5,
      0,
      0
     ],
@@ -633,7 +633,6 @@
    },
    "kind": "fault",
    "runs": 3,
-   "fault": "service_kill",
    "kept": true,
    "counts": [
     {
@@ -689,144 +688,9 @@
      "value": 0
     }
    ],
-   "recovery_s": 19.19,
    "restarts": 0,
-   "bypassed": 0,
-   "timeline": {
-    "step_s": 0.5,
-    "done": [
-     100,
-     100,
-     100,
-     100,
-     100,
-     100,
-     3,
-     0,
-     2,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     1195,
-     0,
-     0
-    ],
-    "total": 1800,
-    "rate": 200,
-    "fault_start_s": 4.14,
-    "fault_end_s": 7.14
-   }
-  },
-  {
-   "id": "courant-coupe",
-   "title": {
-    "en": "Power cut",
-    "fr": "Courant coupé"
-   },
-   "description": {
-    "en": "Workers pause for one second, then the queue's machine loses power for 3 seconds. Only what had really reached the disk is kept.",
-    "fr": "Les workers font une pause d'une seconde, puis la machine de la queue perd le courant pendant 3 secondes. Seul ce qui était vraiment écrit sur le disque est conservé."
-   },
-   "kind": "fault",
-   "runs": 3,
-   "fault": "power_cut",
-   "kept": false,
-   "counts": [
-    {
-     "id": "lost",
-     "one": {
-      "en": "lost task",
-      "fr": "tâche perdue"
-     },
-     "many": {
-      "en": "lost tasks",
-      "fr": "tâches perdues"
-     },
-     "bad": true,
-     "value": 211
-    },
-    {
-     "id": "duplicates",
-     "one": {
-      "en": "duplicate",
-      "fr": "doublon"
-     },
-     "many": {
-      "en": "duplicates",
-      "fr": "doublons"
-     },
-     "bad": false,
-     "value": 0
-    },
-    {
-     "id": "refused",
-     "one": {
-      "en": "task never accepted",
-      "fr": "tâche jamais acceptée"
-     },
-     "many": {
-      "en": "tasks never accepted",
-      "fr": "tâches jamais acceptées"
-     },
-     "bad": false,
-     "value": 0
-    },
-    {
-     "id": "unknown",
-     "one": {
-      "en": "unexpected line",
-      "fr": "ligne inattendue"
-     },
-     "many": {
-      "en": "unexpected lines",
-      "fr": "lignes inattendues"
-     },
-     "bad": false,
-     "value": 0
-    }
-   ],
-   "recovery_s": 19.26,
-   "restarts": 0,
+   "fault": "service_kill",
+   "recovery_s": 20.2,
    "bypassed": 0,
    "timeline": {
     "step_s": 0.5,
@@ -883,23 +747,164 @@
      0,
      0,
      0,
-     337,
-     646,
+     0,
+     0,
+     1194,
      0,
      0
     ],
     "total": 1800,
     "rate": 200,
-    "fault_start_s": 4.39,
-    "fault_end_s": 7.39
+    "fault_start_s": 4.16,
+    "fault_end_s": 7.16
+   }
+  },
+  {
+   "id": "courant-coupe",
+   "title": {
+    "en": "Power cut",
+    "fr": "Courant coupé"
+   },
+   "description": {
+    "en": "Workers pause for one second, then the queue's machine loses power for 3 seconds. Only what had really reached the disk is kept.",
+    "fr": "Les workers font une pause d'une seconde, puis la machine de la queue perd le courant pendant 3 secondes. Seul ce qui était vraiment écrit sur le disque est conservé."
+   },
+   "kind": "fault",
+   "runs": 3,
+   "kept": false,
+   "counts": [
+    {
+     "id": "lost",
+     "one": {
+      "en": "lost task",
+      "fr": "tâche perdue"
+     },
+     "many": {
+      "en": "lost tasks",
+      "fr": "tâches perdues"
+     },
+     "bad": true,
+     "value": 212
+    },
+    {
+     "id": "duplicates",
+     "one": {
+      "en": "duplicate",
+      "fr": "doublon"
+     },
+     "many": {
+      "en": "duplicates",
+      "fr": "doublons"
+     },
+     "bad": false,
+     "value": 0
+    },
+    {
+     "id": "refused",
+     "one": {
+      "en": "task never accepted",
+      "fr": "tâche jamais acceptée"
+     },
+     "many": {
+      "en": "tasks never accepted",
+      "fr": "tâches jamais acceptées"
+     },
+     "bad": false,
+     "value": 0
+    },
+    {
+     "id": "unknown",
+     "one": {
+      "en": "unexpected line",
+      "fr": "ligne inattendue"
+     },
+     "many": {
+      "en": "unexpected lines",
+      "fr": "lignes inattendues"
+     },
+     "bad": false,
+     "value": 0
+    }
+   ],
+   "restarts": 0,
+   "fault": "power_cut",
+   "recovery_s": 20.67,
+   "bypassed": 0,
+   "timeline": {
+    "step_s": 0.5,
+    "done": [
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     4,
+     0,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     400,
+     582,
+     0,
+     0
+    ],
+    "total": 1800,
+    "rate": 200,
+    "fault_start_s": 4.35,
+    "fault_end_s": 7.35
    }
   }
  ],
  "machine": {
-  "cpu": "Intel(R) Xeon(R) 6973P-C",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
   "cores": 4,
   "system": "Linux 7.0.0-1020-azure",
   "docker": "28.0.4"
  },
- "measured_at": "2026-12-23T15:58:34+00:00"
+ "measured_at": "2026-12-23T22:32:54+00:00"
 }

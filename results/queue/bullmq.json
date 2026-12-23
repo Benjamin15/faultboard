@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "harness": "0.3.0",
+ "harness": "0.4.0",
  "category": {
   "id": "queue",
   "name": {
@@ -90,10 +90,10 @@
      "better": "higher",
      "digits": 0,
      "ranked_by": "ratio",
-     "value": 10407.429,
-     "low": 9874.527,
-     "high": 10446.774,
-     "reference": 24983.183
+     "value": 10808.676,
+     "low": 10235.412,
+     "high": 10883.372,
+     "reference": 22100.807
     }
    ]
   },
@@ -120,10 +120,10 @@
      "better": "lower",
      "digits": 1,
      "ranked_by": "ratio",
-     "value": 1.053,
-     "low": 1.041,
-     "high": 1.06,
-     "reference": 5.78
+     "value": 1.536,
+     "low": 1.497,
+     "high": 1.547,
+     "reference": 6.046
     },
     {
      "id": "p99",
@@ -135,10 +135,10 @@
      "better": "lower",
      "digits": 1,
      "ranked_by": "ratio",
-     "value": 2.062,
-     "low": 2.049,
-     "high": 2.069,
-     "reference": 10.925
+     "value": 3.245,
+     "low": 3.048,
+     "high": 3.306,
+     "reference": 14.71
     }
    ]
   },
@@ -154,7 +154,6 @@
    },
    "kind": "fault",
    "runs": 3,
-   "fault": "network_stall",
    "kept": true,
    "counts": [
     {
@@ -210,8 +209,9 @@
      "value": 0
     }
    ],
-   "recovery_s": 0.06,
    "restarts": 0,
+   "fault": "network_stall",
+   "recovery_s": 0.06,
    "bypassed": 0,
    "timeline": {
     "step_s": 0.5,
@@ -253,7 +253,6 @@
    },
    "kind": "fault",
    "runs": 1,
-   "fault": "network_stall",
    "kept": true,
    "counts": [
     {
@@ -309,8 +308,9 @@
      "value": 0
     }
    ],
-   "recovery_s": 0.71,
    "restarts": 0,
+   "fault": "network_stall",
+   "recovery_s": 0.61,
    "bypassed": 0,
    "timeline": {
     "step_s": 0.5,
@@ -381,8 +381,8 @@
      0,
      0,
      0,
-     3425,
-     2776,
+     4289,
+     1912,
      100,
      100,
      100,
@@ -408,7 +408,6 @@
    },
    "kind": "fault",
    "runs": 3,
-   "fault": "network_reset",
    "kept": true,
    "counts": [
     {
@@ -435,7 +434,7 @@
       "fr": "doublons"
      },
      "bad": false,
-     "value": 1
+     "value": 0
     },
     {
      "id": "refused",
@@ -464,8 +463,9 @@
      "value": 0
     }
    ],
-   "recovery_s": 0.18,
    "restarts": 0,
+   "fault": "network_reset",
+   "recovery_s": 0.16,
    "bypassed": 0,
    "timeline": {
     "step_s": 0.5,
@@ -513,7 +513,6 @@
    },
    "kind": "fault",
    "runs": 3,
-   "fault": "program_kill",
    "kept": true,
    "counts": [
     {
@@ -569,8 +568,9 @@
      "value": 0
     }
    ],
-   "recovery_s": 6.98,
    "restarts": 0,
+   "fault": "program_kill",
+   "recovery_s": 6.95,
    "bypassed": 0,
    "timeline": {
     "step_s": 0.5,
@@ -601,8 +601,8 @@
     ],
     "total": 640,
     "rate": 80,
-    "fault_start_s": 3.04,
-    "fault_end_s": 3.04
+    "fault_start_s": 3.07,
+    "fault_end_s": 3.07
    }
   },
   {
@@ -617,7 +617,6 @@
    },
    "kind": "fault",
    "runs": 3,
-   "fault": "service_kill",
    "kept": true,
    "counts": [
     {
@@ -673,8 +672,9 @@
      "value": 0
     }
    ],
-   "recovery_s": 1.12,
    "restarts": 0,
+   "fault": "service_kill",
+   "recovery_s": 1.12,
    "bypassed": 0,
    "timeline": {
     "step_s": 0.5,
@@ -702,8 +702,8 @@
     ],
     "total": 1800,
     "rate": 200,
-    "fault_start_s": 4.08,
-    "fault_end_s": 7.08
+    "fault_start_s": 4.18,
+    "fault_end_s": 7.18
    }
   },
   {
@@ -718,7 +718,6 @@
    },
    "kind": "fault",
    "runs": 3,
-   "fault": "power_cut",
    "kept": false,
    "counts": [
     {
@@ -732,7 +731,7 @@
       "fr": "tâches perdues"
      },
      "bad": true,
-     "value": 62
+     "value": 71
     },
     {
      "id": "duplicates",
@@ -774,8 +773,9 @@
      "value": 0
     }
    ],
-   "recovery_s": 1.11,
    "restarts": 0,
+   "fault": "power_cut",
+   "recovery_s": 1.11,
    "bypassed": 0,
    "timeline": {
     "step_s": 0.5,
@@ -786,7 +786,7 @@
      100,
      100,
      100,
-     2,
+     3,
      0,
      0,
      0,
@@ -796,23 +796,23 @@
      0,
      0,
      0,
-     1036,
+     1026,
      100,
      0,
      0
     ],
     "total": 1800,
     "rate": 200,
-    "fault_start_s": 4.2,
-    "fault_end_s": 7.2
+    "fault_start_s": 4.29,
+    "fault_end_s": 7.29
    }
   }
  ],
  "machine": {
-  "cpu": "Intel(R) Xeon(R) 6975P-C",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
   "cores": 4,
-  "system": "Linux 7.0.0-1018-aws",
+  "system": "Linux 7.0.0-1020-azure",
   "docker": "28.0.4"
  },
- "measured_at": "2026-12-23T15:52:06+00:00"
+ "measured_at": "2026-12-23T22:17:30+00:00"
 }
