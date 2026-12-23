@@ -8,8 +8,8 @@ url = "https://www.dask.org"
 guarantee = "exact"
 profile.en = "threads"
 profile.fr = "threads"
-notes.en = "Splits the work into pandas dataframes, one per million rows. A small file does not benefit from it."
-notes.fr = "Découpe le travail en dataframes pandas, un par million de lignes. Un petit fichier n'en profite pas."
+notes.en = "Splits the work into pandas dataframes, one per million rows. A small file does not benefit from it. It rounds 19-digit numbers like pandas does."
+notes.fr = "Découpe le travail en dataframes pandas, un par million de lignes. Un petit fichier n'en profite pas. Il arrondit les numéros à 19 chiffres, comme pandas."
 
 [adapter]
 build = ".."

@@ -8,8 +8,8 @@ url = "https://pola.rs"
 guarantee = "exact"
 profile.en = "streaming engine"
 profile.fr = "moteur en streaming"
-notes.en = "Same code with collect(engine='streaming'): data is processed in batches, to need less memory."
-notes.fr = "Même code avec collect(engine='streaming') : les données passent par morceaux, pour demander moins de mémoire."
+notes.en = "Same code with collect(engine='streaming'): data is processed in batches, to need less memory. The sum of an Int32 column wraps around in the same way."
+notes.fr = "Même code avec collect(engine='streaming') : les données passent par morceaux, pour demander moins de mémoire. La somme d'une colonne Int32 déborde de la même façon."
 
 [adapter]
 build = ".."

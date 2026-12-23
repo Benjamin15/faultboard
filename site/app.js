@@ -64,7 +64,7 @@ const ui = {
     times: "Chaque opération",
     more: "En savoir plus",
     guarantee: (guarantee, notes) => `Garantie annoncée : ${guarantee}. ${notes}`,
-    test: (title) => `test « ${title.toLowerCase()} »`,
+    test: (title) => `test « ${uncapitalize(title)} »`,
     featured: (caption, lost, total) => (total ? `${caption} : ${lost} sur ${total}.` : `${caption} : ${lost}.`),
     failed: "Les résultats n'ont pas pu être chargés. Recharge la page pour réessayer.",
     empty: "Aucun résultat pour l'instant. Ajoute la première techno !",
@@ -91,6 +91,8 @@ function find(entry, headline) {
   const metric = scenario?.metrics?.find(({ id }) => id === headline.metric);
   return metric && { ...metric, runs: scenario.runs };
 }
+/** Seulement la première lettre : « 1 Go » ne doit pas devenir « 1 go ». */
+const uncapitalize = (title) => title.charAt(0).toLowerCase() + title.slice(1);
 const score = (metric) => (metric.ranked_by === "ratio" ? metric.value / metric.reference : metric.value);
 /** Deux décimales sous 1 : « 0,0× » ne dirait rien. */
 const ratio = (metric, digits = score(metric) < 1 ? 2 : 1) => `${number(score(metric), digits)}×`;
@@ -351,7 +353,7 @@ function show(entries) {
   const relative = category.headlines.some((headline) => find(entries[0], headline).ranked_by === "ratio");
   document.getElementById("tagline").textContent = [pick(category.tagline), relative && ui.ratio(reference)].filter(Boolean).join(" ");
   document.getElementById("order").textContent = expected.length
-    ? ui.order(expected.map(({ title }) => pick(title).toLowerCase()).join(", "))
+    ? ui.order(expected.map(({ title }) => uncapitalize(pick(title))).join(", "))
     : "";
   feature(entries);
   draw(0);

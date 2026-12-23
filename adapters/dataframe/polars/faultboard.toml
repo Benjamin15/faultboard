@@ -8,8 +8,8 @@ url = "https://pola.rs"
 guarantee = "exact"
 profile.en = "default engine"
 profile.fr = "moteur d'origine"
-notes.en = "Lazy queries from scan_parquet: Polars picks the columns and rows to read by itself."
-notes.fr = "Requêtes paresseuses avec scan_parquet : Polars choisit lui-même les colonnes et les lignes à lire."
+notes.en = "Lazy queries from scan_parquet: Polars picks the columns and rows to read by itself. The sum of an Int32 column stays an Int32: beyond 2 billion it wraps around, without an error."
+notes.fr = "Requêtes paresseuses avec scan_parquet : Polars choisit lui-même les colonnes et les lignes à lire. La somme d'une colonne Int32 reste un Int32 : au-delà de 2 milliards elle déborde, sans erreur."
 
 [adapter]
 build = ".."

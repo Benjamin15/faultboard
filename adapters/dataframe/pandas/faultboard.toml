@@ -8,8 +8,8 @@ url = "https://pandas.pydata.org"
 guarantee = "exact"
 profile.en = "default types"
 profile.fr = "types d'origine"
-notes.en = "Only the needed columns are read. Everything is held in memory, on a single core."
-notes.fr = "Seules les colonnes utiles sont lues. Tout tient en mémoire, sur un seul processeur."
+notes.en = "Only the needed columns are read. Everything is held in memory, on a single core. By default, an integer column with a missing value becomes a float, which rounds 19-digit numbers."
+notes.fr = "Seules les colonnes utiles sont lues. Tout tient en mémoire, sur un seul processeur. Par défaut, une colonne d'entiers avec une valeur manquante devient une colonne de nombres à virgule, qui arrondit les numéros à 19 chiffres."
 
 [adapter]
 build = ".."
