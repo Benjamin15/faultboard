@@ -34,6 +34,8 @@ Après un `kill -9`, le système d'exploitation est toujours là : il finit d'é
 
 Pour `power_cut`, le dossier de données est un vrai système de fichiers ext4 posé sur une image disque. À la coupure, on fige la techno et on garde l'image dans l'état exact où elle se trouve : ce que le système gardait encore en mémoire disparaît. La techno redémarre dans un conteneur neuf avec ce disque, et ext4 rejoue son journal comme après une vraie panne. Tout ce qui date de l'installation est écrit pour de bon avant que la charge commence.
 
+Un test pareil pourrait facilement accuser une techno à tort. Pour le vérifier, on a coupé le courant 168 fois sur douze machines de GitHub, avec Postgres et pgmq, qui écrivent tous deux sur le disque avant de répondre : pas une seule tâche n'a été perdue.
+
 ## Les chiffres
 
 Une vitesse dépend de la machine, et celles de GitHub ne sont pas toutes égales. Chaque catégorie a donc une techno de référence, mesurée juste après chaque passage sur la même machine, et le classement utilise le **ratio**. Les chiffres qui ne dépendent pas de la machine, comme un taux d'erreur, sont comparés tels quels.

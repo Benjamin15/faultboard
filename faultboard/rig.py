@@ -38,6 +38,10 @@ class BenchError(RuntimeError):
     """Le test n'a pas pu aller au bout (à distinguer d'une techno qui échoue au test)."""
 
 
+class SetupError(BenchError):
+    """Tout s'est arrêté avant la première unité de travail : ça ne dit rien de la techno."""
+
+
 @dataclass
 class Images:
     adapter: str
@@ -151,6 +155,10 @@ class Rig:
         self.logs.mkdir(parents=True)
         try:
             await self._start()
+        except BenchError as error:
+            state = await self._service_state()
+            await self.close()
+            raise SetupError(f"{error}{state}") from None
         except BaseException:
             await self.close()
             raise
@@ -284,6 +292,18 @@ class Rig:
             case "program_kill":
                 return self.programs[self.scenario.target][0].kill, None
         raise BenchError(f"unknown fault: {self.scenario.fault}")
+
+    async def _service_state(self) -> str:
+        """Un programme qui n'arrive pas à se connecter n'est souvent pas le vrai coupable."""
+        if not self.manifest.service:
+            return ""
+        await self._save_log()
+        status = await docker(
+            "inspect", "--format", "{{.State.Status}} (exit code {{.State.ExitCode}})",
+            self.service_name, check=False,
+        )  # fmt: skip
+        tail = (self.logs / "service.log").read_text(errors="replace")[-1200:].strip()
+        return f"\nService: {status or 'missing'}. Last lines:\n{tail or '(nothing)'}"
 
     async def _save_log(self) -> None:
         """Garde le journal du service : sans lui, un échec serait incompréhensible."""

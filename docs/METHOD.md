@@ -34,6 +34,8 @@ After a `kill -9`, the operating system is still there: it finishes writing to d
 
 For `power_cut`, the data folder is a real ext4 file system on top of a disk image. At the moment of the cut, we freeze the technology and keep the image exactly as it is: whatever the system still held in memory is gone. The technology starts again in a brand new container with that disk, and ext4 replays its journal as it would after a real outage. Everything that dates from the installation is written for good before the load starts.
 
+A test like this one could easily accuse a technology by mistake. To check it, we cut the power 168 times on twelve GitHub machines, on Postgres and pgmq, which both write to disk before they answer: not a single task was lost.
+
 ## The figures
 
 Speed depends on the machine, and GitHub's machines are not all equal. So each category has a reference technology, measured right after each run on the same machine, and the ranking uses the **ratio**. Figures that do not depend on the machine, like an error rate, are compared as they are.

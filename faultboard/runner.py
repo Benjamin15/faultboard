@@ -16,7 +16,7 @@ from . import __version__
 from .category import Category, Fault, Outcome
 from .docker import docker
 from .manifest import Manifest
-from .rig import BenchError, Images, Rig, build_images
+from .rig import BenchError, Images, Rig, SetupError, build_images
 from .scenario import Scenario
 from .text import pick, plural
 
@@ -69,6 +69,15 @@ async def run_once(
         if not outcome.completions:
             raise BenchError(f"no {pick(category.unit.one)} came through (see {logs})")
         return Run(outcome, rig.restarts, origin, fault)
+
+
+async def _attempt(say: Callable[[str], None], *args) -> Run:
+    """Un incident pendant l'installation ne doit pas jeter dix minutes de mesures : un seul nouvel essai."""
+    try:
+        return await run_once(*args)
+    except SetupError as error:
+        say(f"    Setup failed, trying once more. {error}")
+        return await run_once(*args)
 
 
 def _due(scenario: Scenario, elapsed: float) -> int:
@@ -187,11 +196,11 @@ async def bench(
         for number in range(1, repeats + 1):
             say(f"  {pick(scenario.title)}, run {number}/{repeats}")
             place = logs / f"{scenario.id}-{number}"
-            runs.append(await run_once(category, manifest, images, scenario, place))
+            runs.append(await _attempt(say, category, manifest, images, scenario, place))
             # La référence tourne juste après, sur la même machine, pour que le ratio soit juste.
             if reference and scenario.kind == "measure":
                 place = logs / f"{scenario.id}-{number}-reference"
-                baseline.append(await run_once(category, reference, reference_images, scenario, place))
+                baseline.append(await _attempt(say, category, reference, reference_images, scenario, place))
         results.append(summarize(category, manifest.guarantee, scenario, runs, baseline))
         say(f"    {one_line(results[-1])}")
 
