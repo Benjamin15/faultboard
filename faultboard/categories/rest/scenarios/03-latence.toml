@@ -10,5 +10,6 @@ metrics = ["p50", "p99"]
 do = "pace"
 what = "orders"
 rate = 500
-warmup = 10
+heat = 40
+warmup = 3
 seconds = 10

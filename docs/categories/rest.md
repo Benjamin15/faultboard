@@ -54,7 +54,7 @@ Configure your service as you would in production: number of processes, no debug
 | Slow clients | 300 clients never finish their request. Same rule for the others | 3, the worst |
 | Redeployment | SIGTERM during 8 requests, which must all succeed | 3, the worst |
 
-The service runs under load for 10 seconds before every measure and most trials: otherwise we would mostly judge the start-up of technologies that compile their code on the fly, like Java.
+**Why such a long warm-up?** Java and .NET compile their code on the fly. The service therefore gets light traffic for 40 seconds before each speed measure, and 10 seconds before most trials. That traffic has to stay light: under heavy load, Spring Boot's threads starved the compiler, and it looked seven times slower than with virtual threads. Once warm, the two are level on this test.
 
 **Why a rate per core?** Our client reaches its limit before the fastest services do: the raw rate measured the client, and put those technologies level. Divided by the processor time the service consumes, the result depends on the service alone.
 

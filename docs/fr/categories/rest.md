@@ -54,7 +54,7 @@ Règle ton service comme en production : nombre de processus, pas de mode debug,
 | Clients lents | 300 clients ne finissent jamais leur requête. Même règle pour les autres | 3, le pire |
 | Redéploiement | SIGTERM pendant 8 requêtes, qui doivent toutes aboutir | 3, le pire |
 
-Le service tourne en charge pendant 10 secondes avant chaque mesure et la plupart des épreuves : sinon, on jugerait surtout le démarrage des technos qui compilent leur code en cours de route, comme Java.
+**Pourquoi une longue chauffe ?** Java et .NET compilent leur code en cours de route. Le service reçoit donc un trafic léger pendant 40 secondes avant chaque mesure de vitesse, et 10 secondes avant la plupart des épreuves. Ce trafic doit rester léger : sous forte charge, les threads de Spring Boot privaient le compilateur de processeur, et il paraissait sept fois plus lent qu'avec des threads virtuels. Une fois chauds, les deux font jeu égal sur ce test.
 
 **Pourquoi un débit par cœur ?** Notre client atteint sa limite avant les services les plus rapides : le débit brut mesurait le client, et mettait ces technos à égalité. Rapporté au temps de processeur que le service consomme, le résultat ne dépend plus que du service.
 

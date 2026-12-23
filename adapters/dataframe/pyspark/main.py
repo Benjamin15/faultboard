@@ -91,4 +91,12 @@ def csv(status):
     return rows(kept.agg(f.count("*"), f.sum(f.col("quantity") * f.col("price"))))[0]
 
 
-serve(filter, group, top, join, latest, distinct, pivot, rolling, text, csv)
+def alive():
+    """À court de mémoire, Spark s'arrête pour de bon mais laisse Python tourner."""
+    try:
+        return not spark.sparkContext._jsc.sc().isStopped()
+    except Exception:  # la JVM elle-même ne répond plus
+        return False
+
+
+serve(filter, group, top, join, latest, distinct, pivot, rolling, text, csv, alive=alive)

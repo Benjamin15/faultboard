@@ -10,5 +10,6 @@ metrics = ["per_core", "memory"]
 do = "load"
 what = "orders"
 connections = 64
-warmup = 10
+heat = 40
+warmup = 3
 seconds = 8

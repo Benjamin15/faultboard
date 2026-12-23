@@ -18,6 +18,10 @@ from ...text import both
 
 HERE = Path(__file__).resolve().parent
 PATIENCE = 90.0  # aucun ordre donné au client ne dure aussi longtemps
+# Peu de clients pendant la chauffe : sous forte charge, Java et .NET n'ont plus assez de processeur
+# pour compiler leur code, et restent lents bien plus longtemps. Les appels, eux, passent leur temps
+# à attendre l'autre service, donc il en faut davantage.
+HEATERS = {"orders": 4, "products": 64}
 
 
 class RestWorkload(Workload):
@@ -50,7 +54,8 @@ class RestWorkload(Workload):
         if heat := steps.get("heat"):
             # En production, un service tourne depuis longtemps. Sans ça, on jugerait surtout le
             # démarrage des technos qui compilent leur code en cours de route, comme Java.
-            await self._ask("load", what="orders", connections=32, seconds=heat)
+            what = steps.get("what", "orders")
+            await self._ask("load", what=what, connections=HEATERS[what], seconds=heat)
         if held := steps.get("block"):
             await self._ask("block", what=held, connections=steps["held"])
         if steps["do"] == "redeploy":

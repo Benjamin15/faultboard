@@ -14,7 +14,8 @@ ORDERS_CSV = "/data/orders.csv"
 CUSTOMERS = "/data/customers.parquet"
 
 
-def serve(*functions: Callable) -> None:
+def serve(*functions: Callable, alive: Callable[[], bool] = lambda: True) -> None:
+    """`alive` dit, après une erreur, si la librairie peut encore servir. Sinon le banc relance tout."""
     answers = {function.__name__: function for function in functions}
     print("READY", flush=True)
     for line in sys.stdin:
@@ -24,5 +25,7 @@ def serve(*functions: Callable) -> None:
             reply = {"id": identifier, "answer": answers[name](**query)}
         except Exception as error:
             traceback.print_exc()
+            if not alive():
+                sys.exit(1)
             reply = {"id": identifier, "error": str(error)[:200]}
         print(json.dumps(reply), flush=True)
