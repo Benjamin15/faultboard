@@ -1,0 +1,13 @@
+id = "courant-coupe"
+title = "Courant coupé"
+description = "Les workers font une pause d'une seconde, puis la machine de la queue perd le courant pendant 3 secondes. Seul ce qui était vraiment écrit sur le disque est conservé."
+kind = "fault"
+units = 1800
+rate = 200
+crew = { consume = 2 }
+
+fault = "power_cut"
+at_unit = 600
+duration = 3
+pause = "consume"
+pause_s = 1

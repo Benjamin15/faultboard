@@ -6,7 +6,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-FAULTS = ("network_stall", "network_reset", "service_kill", "program_kill")
+FAULTS = ("network_stall", "network_reset", "service_kill", "power_cut", "program_kill")
 
 
 @dataclass(frozen=True)

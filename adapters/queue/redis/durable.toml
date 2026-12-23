@@ -13,6 +13,7 @@ notes = "Journal AOF activé, écrit sur disque chaque seconde. Un worker dispar
 image = "redis:8-alpine"
 command = ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
 port = 6379
+data = "/data"
 
 [adapter]
 build = "."

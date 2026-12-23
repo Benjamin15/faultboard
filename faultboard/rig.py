@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .category import Category, Fault, Workload
+from .disk import Disk
 from .docker import docker, prepare
 from .manifest import Manifest
 from .scenario import Scenario
@@ -140,6 +141,7 @@ class Rig:
         self.networks = [f"{self.run}-back", *(f"{self.run}-{role}" for role in category.roles)]
         self.programs: dict[str, list[Program]] = {}
         self.proxy: Program | None = None
+        self.disk: Disk | None = None
         self.proxy_replies: asyncio.Queue[str] = asyncio.Queue()
         self.workload: Workload = category.workload(scenario, self)
 
@@ -167,14 +169,25 @@ class Rig:
                 program.start()
             for program in crew:
                 await program.wait_ready()
+        if self.disk:
+            await self.disk.settle()
+
+    async def _create_service(self) -> None:
+        service = self.manifest.service
+        env = [part for k, v in service.env.items() for part in ("-e", f"{k}={v}")]
+        data = ["-v", f"{self.disk.volume}:{service.data}"] if self.disk else []
+        await docker(
+            "create", "--name", self.service_name, "--hostname", "service",
+            "--network", f"{self.run}-back", "--network-alias", "backend",
+            "--memory", "2g", *data, *env, self.images.service, *service.command,
+        )  # fmt: skip
 
     async def _start_service(self) -> None:
         service, name = self.manifest.service, self.service_name
-        env = [part for k, v in service.env.items() for part in ("-e", f"{k}={v}")]
-        await docker(
-            "create", "--name", name, "--network", f"{self.run}-back", "--network-alias", "backend",
-            "--memory", "2g", *env, self.images.service, *service.command,
-        )  # fmt: skip
+        if self.scenario.fault == "power_cut" and service.data:
+            self.disk = Disk(self.run)
+            await self.disk.create()
+        await self._create_service()
         if self.scenario.kind != "fault":
             await self._expose(name)
             await docker("start", name)
@@ -264,22 +277,52 @@ class Rig:
             case "service_kill":
                 name = self.service_name
                 return lambda: docker("kill", "-s", "KILL", name), lambda: docker("start", name)
+            case "power_cut":
+                return self._cut_power, self._restore_power
             case "program_kill":
                 return self.programs[self.scenario.target][0].kill, None
         raise BenchError(f"panne inconnue : {self.scenario.fault}")
+
+    async def _save_log(self) -> None:
+        """Garde le journal du service : sans lui, un échec serait incompréhensible."""
+        with (self.logs / "service.log").open("ab") as log:
+            process = await asyncio.create_subprocess_exec(
+                "docker", "logs", "--tail", "2000", self.service_name, stdout=log, stderr=log
+            )
+            await process.wait()
+
+    async def _cut_power(self) -> None:
+        await self._save_log()
+        if self.disk:
+            await self.disk.cut(self.service_name)
+        else:  # aucun dossier de données déclaré : rien ne survit
+            await docker("rm", "-f", "-v", self.service_name)
+
+    async def _restore_power(self) -> None:
+        # Un conteneur neuf : seul le dossier de données déclaré a une chance d'être conservé.
+        await self._create_service()
+        await docker("start", self.service_name)
 
     async def close(self) -> None:
         programs = [p for crew in self.programs.values() for p in crew]
         programs += [self.proxy] if self.proxy else []
         for program in programs:
             program.stopping = True
+        if self.manifest.service:
+            await self._save_log()
         await self._remove_containers()
         await asyncio.gather(*(p.task for p in programs if p.task), return_exceptions=True)
         await self._remove_containers()  # un programme relancé au mauvais moment a pu y échapper
+        if self.disk:
+            await self.disk.close()
         for network in self.networks:
             await docker("network", "rm", network, check=False)
 
     async def _remove_containers(self) -> None:
-        names = (await docker("ps", "-aq", "--filter", f"name=^{self.run}-", check=False)).split()
+        listing = await docker(
+            "ps", "-a", "--format", "{{.Names}}", "--filter", f"name=^{self.run}-", check=False
+        )
+        # L'assistant du disque part en dernier : il doit encore débrancher les images.
+        names = [name for name in listing.split() if not self.disk or name != self.disk.helper]
         if names:
             await docker("rm", "-f", "-v", *names, check=False)

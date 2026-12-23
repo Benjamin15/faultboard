@@ -12,6 +12,7 @@ notes = "Configuration de l'image officielle, sans journal AOF. Un worker dispar
 [service]
 image = "redis:8-alpine"
 port = 6379
+data = "/data"
 
 [adapter]
 build = "."

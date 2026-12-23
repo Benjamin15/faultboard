@@ -10,6 +10,7 @@ from pathlib import Path
 _ID = re.compile(r"^[a-z0-9][a-z0-9-]{1,48}$")
 # Une référence qui commence par un tiret deviendrait une option de `docker create`.
 _IMAGE = re.compile(r"^[a-z0-9][a-zA-Z0-9._/:@-]{0,250}$")
+_FOLDER = re.compile(r"^(/[a-zA-Z0-9._-]+)+$")
 
 
 class ManifestError(ValueError):
@@ -31,6 +32,7 @@ class Service:
 
     image: Image
     port: int
+    data: str = ""  # dossier où elle garde ses données, seul à survivre à une coupure de courant
     command: tuple[str, ...] = ()
     env: dict[str, str] = field(default_factory=dict, hash=False)
 
@@ -96,9 +98,13 @@ def _service(table: object, base: Path) -> Service:
     port = table.get("port")
     if not isinstance(port, int) or isinstance(port, bool) or not 0 < port < 65536:
         raise ManifestError("service.port est obligatoire (par exemple 6379)")
+    data = _text(table, "service.data", "")
+    if data and not _FOLDER.match(data):
+        raise ManifestError("service.data doit être un chemin absolu, par exemple /var/lib/ma-techno")
     return Service(
         image=_image(table, "service", base),
         port=port,
+        data=data,
         command=_argv(table, "service.command", required=False),
         env={str(k): str(v) for k, v in _table(table, "env", required=False).items()},
     )

@@ -12,6 +12,7 @@ notes = "Une simple table, interrogée toutes les 10 ms. C'est la queue de réf�
 [service]
 image = "postgres:18-alpine"
 port = 5432
+data = "/var/lib/postgresql"
 env = { POSTGRES_PASSWORD = "bench" }
 
 [adapter]

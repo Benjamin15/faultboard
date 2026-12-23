@@ -13,6 +13,7 @@ notes = "Queue inventée en Go pour tester l'ajout. Une tâche à la fois, sans 
 build = "."
 command = ["miniq", "serve"]
 port = 7000
+data = "/data"
 
 [adapter]
 build = "."
