@@ -5,10 +5,10 @@
 
 import { MAX_BYTES, parse, Rejected, type Result, type Source, verify } from "./submission.ts";
 
-/** Une ligne par dépôt et par queue : personne ne peut écraser celle d'un autre. */
+/** Une ligne par dépôt, catégorie et techno : personne ne peut écraser celle d'un autre. */
 async function save(result: Result, source: Source): Promise<void> {
   const secret = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS")!)["default"];
-  const url = `${Deno.env.get("SUPABASE_URL")}/rest/v1/results?on_conflict=repository_id,queue_id`;
+  const url = `${Deno.env.get("SUPABASE_URL")}/rest/v1/results?on_conflict=repository_id,category,tech_id`;
   const response = await fetch(url, {
     method: "POST",
     headers: {
@@ -18,7 +18,8 @@ async function save(result: Result, source: Source): Promise<void> {
     },
     body: JSON.stringify({
       repository_id: source.repository_id,
-      queue_id: result.queue.id,
+      category: result.category.id,
+      tech_id: result.tech.id,
       result,
       source,
       submitted_at: new Date().toISOString(),
@@ -38,7 +39,7 @@ Deno.serve(async (request) => {
     const source = await verify(token, body);
     const result = parse(body);
     await save(result, source);
-    return Response.json({ ok: true, queue: result.queue.id, repository: source.repository });
+    return Response.json({ ok: true, tech: result.tech.id, repository: source.repository });
   } catch (error) {
     if (error instanceof Rejected) return Response.json({ error: error.message }, { status: 422 });
     console.error(error);

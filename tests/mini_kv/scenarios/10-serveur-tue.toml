@@ -1,0 +1,12 @@
+id = "serveur-tue"
+title = "Serveur tué"
+short = "Serveur tué"
+description = "Le serveur est tué puis relancé une seconde plus tard. Tout est relu à la fin."
+kind = "fault"
+units = 400
+rate = 200
+repeats = 1
+
+fault = "service_kill"
+at_unit = 200
+duration = 1

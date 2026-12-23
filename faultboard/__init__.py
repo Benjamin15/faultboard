@@ -1,3 +1,7 @@
-"""faultboard : mesure des files de tâches, en vitesse et en résistance aux pannes."""
+"""faultboard : mesure des technos en vitesse et en résistance aux pannes.
 
-__version__ = "0.1.0"
+Le cœur (ce dossier) ne sait rien de ce qu'il teste. Chaque famille de technos est une
+catégorie, dans `categories/`.
+"""
+
+__version__ = "0.2.0"

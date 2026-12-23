@@ -1,13 +1,14 @@
 [project]
 name = "faultboard"
-version = "0.1.0"
-description = "Classement ouvert de files de tâches : vitesse et résistance aux pannes"
+version = "0.2.0"
+description = "Classement ouvert de technos : vitesse et résistance aux pannes"
 requires-python = ">=3.12"
 dependencies = []
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+markers = ["docker: lance de vrais conteneurs"]
 
 [tool.ruff]
 line-length = 110

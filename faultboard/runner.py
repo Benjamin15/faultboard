@@ -1,0 +1,249 @@
+"""Déroulement d'un test : envoyer la charge, déclencher la panne, répéter, résumer."""
+
+from __future__ import annotations
+
+import asyncio
+import os
+import platform
+import statistics
+import time
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+
+from . import __version__
+from .category import Category, Fault, Outcome
+from .docker import docker
+from .manifest import Manifest
+from .rig import BenchError, Images, Rig, build_images
+from .scenario import Scenario
+
+SCHEMA = 1
+IDLE_TIMEOUT = 40.0  # sans aucune activité pendant ce temps, ce qui manque ne viendra plus
+SETTLE = 7.0  # attente supplémentaire pour voir arriver les retardataires
+TIMELINE_STEP = 0.5
+
+
+@dataclass
+class Run:
+    """Un passage d'un scénario."""
+
+    outcome: Outcome
+    restarts: int
+    origin: float
+    fault: Fault | None
+
+
+async def run_once(
+    category: Category, manifest: Manifest, images: Images, scenario: Scenario, logs: Path
+) -> Run:
+    async with Rig(category, manifest, images, scenario, logs) as rig:
+        workload = rig.workload
+        origin = workload.last_activity = time.perf_counter()
+        injection: asyncio.Task[Fault] | None = None
+        sent = 0
+        while sent < scenario.units:
+            now = time.perf_counter()
+            due = min(scenario.units, sent + 500 if scenario.rate is None else _due(scenario, now - origin))
+            if due > sent:
+                workload.issue(due - sent, now)
+                sent = due
+            if scenario.fault and injection is None and sent >= scenario.at_unit:
+                injection = asyncio.create_task(rig.inject())
+            if scenario.rate is None:
+                await rig.drain()
+            else:
+                await asyncio.sleep(0.002)
+
+        fault = await injection if injection else None
+        while not workload.settled() and _quiet(workload.last_activity) < IDLE_TIMEOUT:
+            await asyncio.sleep(0.05)
+        if fault:
+            calm = time.perf_counter()
+            while _quiet(max(calm, workload.last_activity)) < SETTLE:
+                await asyncio.sleep(0.1)
+        await workload.verify()
+        outcome = workload.outcome(origin, fault)
+        if not outcome.completions:
+            raise BenchError(f"aucune {category.unit.one} n'a abouti (voir {logs})")
+        return Run(outcome, rig.restarts, origin, fault)
+
+
+def _due(scenario: Scenario, elapsed: float) -> int:
+    return int(elapsed * scenario.rate) + 1
+
+
+def _quiet(since: float) -> float:
+    return time.perf_counter() - since
+
+
+def summarize(
+    category: Category, guarantee: str, scenario: Scenario, runs: list[Run], reference: list[Run]
+) -> dict:
+    """Mesure : médiane des passages. Panne : le pire passage, car une perte suffit."""
+    base = {
+        "id": scenario.id,
+        "title": scenario.title,
+        "short": scenario.short or scenario.title,
+        "description": scenario.description,
+        "kind": scenario.kind,
+        "runs": len(runs),
+    }
+    if scenario.kind == "measure":
+        wanted = [spec for spec in category.metrics if not scenario.metrics or spec.id in scenario.metrics]
+        return base | {"metrics": [_metric(spec, runs, reference) for spec in wanted]}
+
+    def severity(run: Run) -> tuple:
+        counts = run.outcome.counts
+        bad = sum(counts[spec.id] for spec in category.counts if spec.bad)
+        return bad, not category.kept(guarantee, counts), sum(counts.values()), run.outcome.recovery_s
+
+    worst = max(runs, key=severity)
+    return base | {
+        "fault": scenario.fault,
+        "kept": all(category.kept(guarantee, run.outcome.counts) for run in runs),
+        "counts": [
+            asdict(spec) | {"value": max(run.outcome.counts[spec.id] for run in runs)}
+            for spec in category.counts
+        ],
+        "recovery_s": round(max(run.outcome.recovery_s for run in runs), 2),
+        "restarts": max(run.restarts for run in runs),
+        "bypassed": max(run.outcome.bypassed for run in runs),
+        "timeline": _timeline(scenario, worst),
+    }
+
+
+def _metric(spec, runs: list[Run], reference: list[Run]) -> dict:
+    values = [run.outcome.metrics[spec.id] for run in runs]
+    compared = [run.outcome.metrics[spec.id] for run in reference] or values
+    return asdict(spec) | {
+        "value": round(statistics.median(values), 3),
+        "low": round(min(values), 3),
+        "high": round(max(values), 3),
+        "reference": round(statistics.median(compared), 3),
+    }
+
+
+def _timeline(scenario: Scenario, run: Run) -> dict:
+    """Unités abouties par tranche de temps, pour tracer ce que la panne a provoqué."""
+    moments = [moment - run.origin for moment in run.outcome.completions]
+    done = [0] * (int((max(moments) + 1) / TIMELINE_STEP) + 1)
+    for moment in moments:
+        done[int(moment / TIMELINE_STEP)] += 1
+    return {
+        "step_s": TIMELINE_STEP,
+        "done": done,
+        "total": scenario.units,
+        "rate": scenario.rate,
+        "fault_start_s": round(run.fault.start - run.origin, 2),
+        "fault_end_s": round(run.fault.end - run.origin, 2),
+    }
+
+
+async def check(category: Category, manifest: Manifest, logs: Path) -> str:
+    """Le contrat est-il respecté ? Aucune anomalie n'est tolérée quand il n'y a pas de panne."""
+    category.check(manifest)
+    images = await build_images(manifest)
+    scenario = category.contract()
+    run = await run_once(category, manifest, images, scenario, logs / "contrat")
+    problems = [
+        f"{value} {spec.one if value < 2 else spec.many}"
+        for spec in category.counts
+        if (value := run.outcome.counts[spec.id])
+    ]
+    if run.restarts:
+        problems.append(f"{run.restarts} plantage(s) (voir {logs})")
+    if problems:
+        raise BenchError("Contrat non respecté, sans aucune panne : " + ", ".join(problems))
+    return f"{scenario.units} {category.unit.many} sur {scenario.units}"
+
+
+async def bench(
+    category: Category,
+    manifest: Manifest,
+    reference: Manifest | None,
+    logs: Path,
+    *,
+    quick: bool = False,
+    only: list[str] | None = None,
+    say: Callable[[str], None] = lambda _: None,
+) -> dict:
+    """Passe tous les scénarios et renvoie un résultat complet, prêt à être publié."""
+    category.check(manifest)
+    scenarios = [s for s in category.scenarios() if (not only or s.id in only) and (s.quick or not quick)]
+    if not scenarios:
+        raise BenchError(f"aucun scénario ne correspond à {only}")
+    if reference and reference.id == manifest.id:
+        reference = None
+    say(f"Préparation de {manifest.name}…")
+    images = await build_images(manifest)
+    reference_images = await build_images(reference) if reference else None
+
+    results = []
+    for scenario in scenarios:
+        repeats = 1 if quick else scenario.repeats
+        runs, baseline = [], []
+        for number in range(1, repeats + 1):
+            say(f"  {scenario.title}, passage {number}/{repeats}")
+            place = logs / f"{scenario.id}-{number}"
+            runs.append(await run_once(category, manifest, images, scenario, place))
+            # La référence tourne juste après, sur la même machine, pour que le ratio soit juste.
+            if reference and scenario.kind == "measure":
+                place = logs / f"{scenario.id}-{number}-reference"
+                baseline.append(await run_once(category, reference, reference_images, scenario, place))
+        results.append(summarize(category, manifest.guarantee, scenario, runs, baseline))
+        say(f"    {one_line(results[-1])}")
+
+    faults = [result for result in results if result["kind"] == "fault"]
+    return {
+        "schema": SCHEMA,
+        "harness": __version__,
+        "category": category.describe(),
+        "tech": {
+            "id": manifest.id,
+            "name": manifest.name,
+            "version": manifest.version,
+            "url": manifest.url,
+            "profile": manifest.profile,
+            "notes": manifest.notes,
+            "guarantee": category.guarantees[manifest.guarantee],
+        },
+        "reference": (reference or manifest).name,
+        "complete": not quick and not only,
+        "kept": sum(result["kept"] for result in faults),
+        "faults": len(faults),
+        "suspect": any(result["bypassed"] for result in faults),
+        "scenarios": results,
+        "machine": await _machine(),
+        "measured_at": datetime.now(UTC).isoformat(timespec="seconds"),
+    }
+
+
+def one_line(result: dict) -> str:
+    if result["kind"] == "measure":
+        return ", ".join(
+            f"{m['label'].lower()} {m['value']:.{m['digits']}f} {m['unit']}" for m in result["metrics"]
+        )
+    verdict = "promesse tenue" if result["kept"] else "PROMESSE NON TENUE"
+    found = [
+        f"{c['value']} {c['one'] if c['value'] < 2 else c['many']}" for c in result["counts"] if c["value"]
+    ]
+    return ", ".join([verdict, *found, f"retard rattrapé en {result['recovery_s']} s"])
+
+
+async def _machine() -> dict:
+    model = "inconnu"
+    try:
+        for line in Path("/proc/cpuinfo").read_text().splitlines():
+            if line.startswith("model name"):
+                model = line.split(":", 1)[1].strip()
+                break
+    except OSError:
+        pass
+    return {
+        "cpu": model,
+        "cores": len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count(),
+        "system": f"{platform.system()} {platform.release()}",
+        "docker": await docker("version", "--format", "{{.Server.Version}}"),
+    }

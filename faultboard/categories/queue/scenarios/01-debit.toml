@@ -1,0 +1,7 @@
+id = "debit"
+title = "Débit"
+description = "20 000 tâches envoyées d'un coup : combien en ressort-il par seconde ?"
+kind = "measure"
+units = 20000
+crew = { consume = 2 }
+metrics = ["throughput"]

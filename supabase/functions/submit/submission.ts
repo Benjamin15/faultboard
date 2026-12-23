@@ -8,7 +8,7 @@ import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
 
 export const ISSUER = "https://token.actions.githubusercontent.com";
 export const MAX_BYTES = 200_000;
-const WORKFLOW = /^Benjamin15\/faultboard\/\.github\/workflows\/queue\.yml@refs\/tags\/v\d+(\.\d+)*$/;
+const WORKFLOW = /^Benjamin15\/faultboard\/\.github\/workflows\/bench\.yml@refs\/tags\/v\d+(\.\d+)*$/;
 const githubKeys = createRemoteJWKSet(new URL(`${ISSUER}/.well-known/jwks`));
 
 /** Résultat refusé. Le message est renvoyé tel quel à l'auteur. */
@@ -23,10 +23,11 @@ export interface Source {
 
 export interface Result {
   schema: number;
-  queue: Record<string, string>;
-  faults: number;
+  category: { id: string };
+  tech: Record<string, string>;
+  complete: boolean;
   suspect: boolean;
-  scenarios: Record<string, unknown>;
+  scenarios: { id: string }[];
 }
 
 async function fingerprint(body: Uint8Array<ArrayBuffer>): Promise<string> {
@@ -75,20 +76,21 @@ export function parse(body: Uint8Array): Result {
   let result: Result;
   try {
     result = JSON.parse(new TextDecoder().decode(body));
-    const { queue } = result;
+    const { category, tech, scenarios } = result;
+    const slug = /^[a-z0-9][a-z0-9-]{1,48}$/;
     const texts = ["name", "version", "url", "profile", "notes", "guarantee"];
     const valid = result.schema === 1 &&
-      /^[a-z0-9][a-z0-9-]{1,48}$/.test(queue.id) &&
-      texts.every((key) => typeof queue[key] === "string" && queue[key].length <= 300) &&
-      queue.url.startsWith("https://") &&
-      result.faults === 5 &&
-      Object.keys(result.scenarios).length === 7;
+      slug.test(category.id) && slug.test(tech.id) &&
+      texts.every((key) => typeof tech[key] === "string" && tech[key].length <= 300) &&
+      tech.url.startsWith("https://") &&
+      Array.isArray(scenarios) && scenarios.length > 0 && scenarios.every(({ id }) => slug.test(id));
     if (!valid) throw new Error("champ invalide");
   } catch {
     throw new Rejected("résultat incomplet ou mal formé");
   }
+  if (result.complete !== true) throw new Rejected("résultat partiel : lance tous les scénarios");
   if (result.suspect !== false) {
-    throw new Rejected("des tâches sont passées pendant que la queue était injoignable");
+    throw new Rejected("du travail a abouti pendant que le service était injoignable");
   }
   return result;
 }

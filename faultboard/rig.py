@@ -1,0 +1,285 @@
+"""Le montage : conteneurs, réseaux isolés, pannes.
+
+    programme A ──┐
+                  ├── service testé (ou proxy, pour les pannes)
+    programme B ──┘
+
+Chaque rôle a son propre réseau Docker, sans accès à Internet : les programmes ne peuvent
+se parler qu'à travers le service.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import secrets
+import time
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from pathlib import Path
+
+from .category import Category, Fault, Workload
+from .docker import docker, prepare
+from .manifest import Manifest
+from .scenario import Scenario
+
+PROXY_IMAGE = "python:3.13-slim"
+READY_TIMEOUT = 90.0  # démarrage d'un programme
+MAX_RESTARTS = 30
+
+SANDBOX = (
+    "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--read-only",
+    "--tmpfs", "/tmp", "--pids-limit", "512", "--memory", "1g",
+)  # fmt: skip
+
+
+class BenchError(RuntimeError):
+    """Le test n'a pas pu aller au bout (à distinguer d'une techno qui échoue au test)."""
+
+
+@dataclass
+class Images:
+    adapter: str
+    service: str | None
+
+
+async def build_images(manifest: Manifest) -> Images:
+    prefix = f"faultboard/{manifest.category}-{manifest.id}"
+    adapter = await prepare(manifest.adapter, f"{prefix}-adapter")
+    if manifest.service is None:
+        return Images(adapter, None)
+    service = await prepare(manifest.service.image, f"{prefix}-service")
+    if not await docker("image", "ls", "-q", PROXY_IMAGE):
+        await docker("pull", "-q", PROXY_IMAGE)
+    return Images(adapter, service)
+
+
+class Program:
+    """Un programme de l'auteur : on lui parle par stdin, on l'écoute par stdout."""
+
+    def __init__(
+        self,
+        name: str,
+        command: list[str],
+        log: Path,
+        on_line: Callable[[str, float], None],
+        on_restart: Callable[[], None] = lambda: None,
+    ) -> None:
+        self.name, self.command, self.log = name, command, log
+        self.on_line, self.on_restart = on_line, on_restart
+        self.ready = asyncio.Event()
+        self.stopping = False
+        self.restarts = 0
+        self.process: asyncio.subprocess.Process | None = None
+        self.task: asyncio.Task | None = None
+
+    def start(self) -> None:
+        self.task = asyncio.create_task(self._supervise())
+
+    async def _supervise(self) -> None:
+        """Lit les lignes et relance le programme s'il plante, comme le ferait systemd."""
+        while not self.stopping:
+            with self.log.open("ab") as errors:
+                self.process = await asyncio.create_subprocess_exec(
+                    "docker", "run", "--rm", "-i", "--name", self.container, *self.command,
+                    stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
+                    stderr=errors, limit=1 << 20,
+                )  # fmt: skip
+            async for raw in self.process.stdout:
+                now = time.perf_counter()
+                line = raw.decode(errors="replace").strip()
+                if line == "READY":
+                    self.ready.set()
+                    if self.restarts:
+                        self.on_restart()
+                elif line:
+                    self.on_line(line, now)
+            await self.process.wait()
+            self.ready.clear()
+            if self.stopping or self.restarts >= MAX_RESTARTS:
+                return
+            self.restarts += 1
+            await asyncio.sleep(0.5)
+
+    @property
+    def container(self) -> str:
+        return f"{self.name}-{self.restarts}"
+
+    def write(self, lines: list[str]) -> None:
+        if lines and self.ready.is_set() and self.process and not self.process.stdin.is_closing():
+            self.process.stdin.write(("\n".join(lines) + "\n").encode())
+
+    async def drain(self) -> None:
+        if self.ready.is_set() and self.process:
+            await self.process.stdin.drain()
+
+    async def kill(self) -> None:
+        self.stopping = True
+        await docker("kill", "-s", "KILL", self.container, check=False)
+
+    async def wait_ready(self) -> None:
+        waiter = asyncio.create_task(self.ready.wait())
+        await asyncio.wait({waiter, self.task}, timeout=READY_TIMEOUT, return_when=asyncio.FIRST_COMPLETED)
+        waiter.cancel()
+        if not self.ready.is_set():
+            tail = self.log.read_text(errors="replace")[-1200:].strip()
+            raise BenchError(
+                f"{self.name.split('-', 2)[-1]} n'a pas affiché READY à temps."
+                + (f" Dernières erreurs :\n{tail}" if tail else "")
+            )
+
+
+class Rig:
+    """Tous les conteneurs d'un passage. Rien ne survit à la sortie du bloc `async with`."""
+
+    def __init__(
+        self, category: Category, manifest: Manifest, images: Images, scenario: Scenario, logs: Path
+    ) -> None:
+        self.category, self.manifest = category, manifest
+        self.images, self.scenario, self.logs = images, scenario, logs
+        self.run = f"fb-{secrets.token_hex(3)}"
+        self.networks = [f"{self.run}-back", *(f"{self.run}-{role}" for role in category.roles)]
+        self.programs: dict[str, list[Program]] = {}
+        self.proxy: Program | None = None
+        self.proxy_replies: asyncio.Queue[str] = asyncio.Queue()
+        self.workload: Workload = category.workload(scenario, self)
+
+    async def __aenter__(self) -> Rig:
+        self.logs.mkdir(parents=True, exist_ok=True)
+        try:
+            await self._start()
+        except BaseException:
+            await self.close()
+            raise
+        return self
+
+    async def __aexit__(self, *_: object) -> None:
+        await self.close()
+
+    async def _start(self) -> None:
+        for network in self.networks:
+            await docker("network", "create", "--internal", network)
+        if self.manifest.service:
+            await self._start_service()
+        for role in self.category.roles:
+            crew = [self._program(role, index) for index in range(self.scenario.crew.get(role, 1))]
+            self.programs[role] = crew
+            for program in crew:
+                program.start()
+            for program in crew:
+                await program.wait_ready()
+
+    async def _start_service(self) -> None:
+        service, name = self.manifest.service, self.service_name
+        env = [part for k, v in service.env.items() for part in ("-e", f"{k}={v}")]
+        await docker(
+            "create", "--name", name, "--network", f"{self.run}-back", "--network-alias", "backend",
+            "--memory", "2g", *env, self.images.service, *service.command,
+        )  # fmt: skip
+        if self.scenario.kind != "fault":
+            await self._expose(name)
+            await docker("start", name)
+            return
+
+        # Pour une panne, le service est caché derrière un proxy que le banc contrôle.
+        await docker("start", name)
+        source = Path(__file__).with_name("proxy.py")
+        self.proxy = Program(
+            f"{self.run}-proxy",
+            ["--network", f"{self.run}-back", *SANDBOX, "-v", f"{source}:/proxy.py:ro", PROXY_IMAGE,
+             "python", "-u", "/proxy.py", str(service.port), "backend", str(service.port)],
+            self.logs / "proxy.log",
+            lambda line, _: self.proxy_replies.put_nowait(line),
+        )  # fmt: skip
+        self.proxy.start()
+        await self.proxy.wait_ready()
+        await self._expose(self.proxy.container)
+
+    async def _expose(self, container: str) -> None:
+        for role in self.category.roles:
+            await docker("network", "connect", "--alias", "service", f"{self.run}-{role}", container)
+
+    def _program(self, role: str, index: int) -> Program:
+        env = self.workload.env()
+        if self.manifest.service:
+            env |= {"FB_HOST": "service", "FB_PORT": str(self.manifest.service.port)}
+        flags = [part for k, v in env.items() for part in ("-e", f"{k}={v}")]
+        argv = self.manifest.programs[role]
+        return Program(
+            f"{self.run}-{role}{index + 1}",
+            ["--network", f"{self.run}-{role}", *SANDBOX, *flags, self.images.adapter, *argv],
+            self.logs / f"{role}{index + 1}.log",
+            lambda line, now: self.workload.on_line(role, line, now),
+            lambda: self.workload.on_restart(role, index),
+        )
+
+    @property
+    def service_name(self) -> str:
+        return f"{self.run}-service"
+
+    @property
+    def restarts(self) -> int:
+        return sum(program.restarts for crew in self.programs.values() for program in crew)
+
+    def write(self, role: str, lines: list[str], index: int = 0) -> None:
+        self.programs[role][index].write(lines)
+
+    async def drain(self) -> None:
+        for crew in self.programs.values():
+            for program in crew:
+                await program.drain()
+
+    async def tell_proxy(self, command: str) -> None:
+        self.proxy.process.stdin.write(f"{command}\n".encode())
+        reply = await asyncio.wait_for(self.proxy_replies.get(), 10)
+        if reply != f"ok {command}":
+            raise BenchError(f"le proxy a répondu {reply!r}")
+
+    async def inject(self) -> Fault:
+        """Applique la panne du scénario et renvoie la fenêtre exacte où elle a duré."""
+        scenario = self.scenario
+        paused = [p.container for p in self.programs[scenario.pause]] if scenario.pause else []
+        if paused:
+            await docker("pause", *paused)
+            await asyncio.sleep(scenario.pause_s)
+
+        begin, finish = self._levers()
+        await begin()
+        start = time.perf_counter()
+        if paused:
+            await docker("unpause", *paused)
+        if finish is None:
+            return Fault(scenario.fault, start, start)
+        await asyncio.sleep(max(0.0, start + scenario.duration - time.perf_counter()))
+        end = time.perf_counter()
+        await finish()
+        return Fault(scenario.fault, start, end)
+
+    def _levers(self) -> tuple[Callable[[], Awaitable], Callable[[], Awaitable] | None]:
+        """Comment commencer la panne, et comment y mettre fin (None : elle est définitive)."""
+        match self.scenario.fault:
+            case "network_stall":
+                return lambda: self.tell_proxy("stall"), lambda: self.tell_proxy("resume")
+            case "network_reset":
+                return lambda: self.tell_proxy("reset"), lambda: self.tell_proxy("accept")
+            case "service_kill":
+                name = self.service_name
+                return lambda: docker("kill", "-s", "KILL", name), lambda: docker("start", name)
+            case "program_kill":
+                return self.programs[self.scenario.target][0].kill, None
+        raise BenchError(f"panne inconnue : {self.scenario.fault}")
+
+    async def close(self) -> None:
+        programs = [p for crew in self.programs.values() for p in crew]
+        programs += [self.proxy] if self.proxy else []
+        for program in programs:
+            program.stopping = True
+        await self._remove_containers()
+        await asyncio.gather(*(p.task for p in programs if p.task), return_exceptions=True)
+        await self._remove_containers()  # un programme relancé au mauvais moment a pu y échapper
+        for network in self.networks:
+            await docker("network", "rm", network, check=False)
+
+    async def _remove_containers(self) -> None:
+        names = (await docker("ps", "-aq", "--filter", f"name=^{self.run}-", check=False)).split()
+        if names:
+            await docker("rm", "-f", "-v", *names, check=False)

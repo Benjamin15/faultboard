@@ -4,13 +4,25 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      complet:
+        description: Tous les scénarios et toutes les répétitions, pour rafraîchir les résultats vérifiés
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
 jobs:
-  tests:
+  code:
     runs-on: ubuntu-24.04
+    outputs:
+      manifests: ${{ steps.list.outputs.manifests }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -19,6 +31,9 @@ jobs:
       - run: pip install ruff pytest
       - run: ruff check . && ruff format --check .
       - run: pytest -q
+      - name: Trouver toutes les technos du dépôt
+        id: list
+        run: echo "manifests=$(python -m faultboard list --json)" >> "$GITHUB_OUTPUT"
 
   reception:
     runs-on: ubuntu-24.04
@@ -31,18 +46,51 @@ jobs:
         with:
           deno-version: v2.x
       - run: deno fmt --check && deno lint && deno check index.ts
-      - run: deno test
+      - run: deno test --allow-read
 
-  contrat:
+  banc:
+    needs: code
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        manifest:
-          - adapters/postgres/faultboard.toml
-          - adapters/redis/faultboard.toml
-          - adapters/redis/durable.toml
-          - examples/miniq/faultboard.toml
+        manifest: ${{ fromJSON(needs.code.outputs.manifests) }}
     steps:
       - uses: actions/checkout@v7
-      - run: python3 -m faultboard check ${{ matrix.manifest }}
+      - run: python3 -m faultboard check "$MANIFEST"
+        env:
+          MANIFEST: ${{ matrix.manifest }}
+      - run: python3 -m faultboard run "$MANIFEST" --out "$RUNNER_TEMP/result" $MODE
+        env:
+          MANIFEST: ${{ matrix.manifest }}
+          MODE: ${{ inputs.complet && ' ' || '--quick' }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: resultat-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/result/
+
+  # Toujours écrit, même quand une étape échoue : c'est là qu'il est le plus utile.
+  rapport:
+    needs: [code, reception, banc]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: resultat-*
+          path: ${{ runner.temp }}/results
+          merge-multiple: true
+      - name: Écrire le rapport
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 -m faultboard report "$RUNNER_TEMP/results" -o "$RUNNER_TEMP/rapport.md" \
+            --jobs "$(jq -c 'map_values(.result)' <<< "$NEEDS")" --commit "$GITHUB_SHA" --run-url "$RUN_URL"
+          cat "$RUNNER_TEMP/rapport.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/rapport.md
+          archive: false

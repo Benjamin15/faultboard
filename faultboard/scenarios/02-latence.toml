@@ -1,6 +1,0 @@
-id = "latence"
-title = "Latence"
-description = "200 tâches par seconde : combien de temps entre l'envoi et le traitement ?"
-kind = "speed"
-jobs = 2000
-rate = 200

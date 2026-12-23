@@ -1,0 +1,22 @@
+category = "queue"
+
+[tech]
+id = "redis-streams-aof"
+name = "Redis Streams"
+version = "8"
+url = "https://redis.io/docs/latest/develop/data-types/streams/"
+profile = "avec journal AOF"
+guarantee = "at-least-once"
+notes = "Journal AOF activé, écrit sur disque chaque seconde. Un worker disparu perd ses tâches au bout de 5 s."
+
+[service]
+image = "redis:8-alpine"
+command = ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+port = 6379
+
+[adapter]
+build = "."
+
+[adapter.programs]
+produce = ["python", "produce.py"]
+consume = ["python", "consume.py"]

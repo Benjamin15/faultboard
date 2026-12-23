@@ -1,0 +1,13 @@
+id = "reseau-muet-30s"
+title = "Réseau muet 30 s"
+description = "Même panne, mais assez longue pour dépasser les délais d'attente habituels."
+kind = "fault"
+units = 7200
+rate = 200
+repeats = 1
+quick = false
+crew = { consume = 2 }
+
+fault = "network_stall"
+at_unit = 600
+duration = 30

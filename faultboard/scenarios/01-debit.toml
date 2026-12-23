@@ -1,5 +1,0 @@
-id = "debit"
-title = "Débit"
-description = "20 000 tâches envoyées d'un coup : combien en ressort-il par seconde ?"
-kind = "speed"
-jobs = 20000

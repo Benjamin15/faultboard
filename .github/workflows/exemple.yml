@@ -1,0 +1,15 @@
+# Exactement ce qu'écrirait l'auteur d'une techno dans son propre dépôt.
+# Il aurait en plus `release: types: [published]`, pour se mettre à jour à chaque version.
+name: Exemple miniq
+
+on:
+  workflow_dispatch:
+
+jobs:
+  bench:
+    uses: Benjamin15/faultboard/.github/workflows/bench.yml@v1
+    with:
+      manifest: examples/miniq/faultboard.toml
+    permissions:
+      contents: read
+      id-token: write

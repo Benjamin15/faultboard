@@ -1,0 +1,19 @@
+category = "kv"
+
+[tech]
+id = "redis-memoire"
+name = "Redis"
+version = "8"
+url = "https://redis.io/"
+guarantee = "durable"
+notes = "Sans journal, donc la promesse est fausse exprès."
+
+[service]
+image = "redis:8-alpine"
+port = 6379
+
+[adapter]
+build = "."
+
+[adapter.programs]
+client = ["python", "client.py"]

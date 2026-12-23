@@ -1,9 +1,0 @@
-id = "worker-tue"
-title = "Worker tué"
-description = "Un des deux workers est tué en plein travail. Sa tâche est-elle confiée à l'autre ?"
-kind = "fault"
-jobs = 640
-rate = 80
-work_ms = 20
-fault = "worker_kill"
-at_job = 240

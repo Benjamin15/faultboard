@@ -1,36 +1,44 @@
 // Classement : lit les résultats, trie, et trace ce que chaque panne a provoqué.
-// Tout texte venant d'un résultat passe par textContent, jamais par du HTML.
+//
+// Rien ici ne dépend de ce qui est testé. Chaque résultat décrit lui-même sa catégorie, ses
+// chiffres et ses compteurs. Tout texte passe par textContent, jamais par du HTML.
 
 // Clé publique, faite pour être lue par le navigateur : elle ne permet que de lire le classement.
 const COMMUNITY = "https://itbuwyxwzwtvcppoklqu.supabase.co/rest/v1/results?select=result,source&order=submitted_at.desc&limit=500";
 const COMMUNITY_KEY = "sb_publishable_QyRONT-ajX6DAj11TV4QBQ_55rv2ABv";
 
-const SHORT = {
-  "reseau-muet-2s": "Réseau muet 2\u00a0s",
-  "reseau-muet-30s": "Réseau muet 30\u00a0s",
-  "connexions-coupees": "Connexions coupées",
-  "worker-tue": "Worker tué",
-  "queue-tuee": "Queue tuée",
-};
-const GUARANTEE = {
-  "at-least-once": "au moins une fois",
-  "at-most-once": "au plus une fois",
-  "exactly-once": "exactement une fois",
-};
-const SORTS = {
-  resistance: (a, b) =>
-    b.kept - a.kept || totalLost(a) - totalLost(b) || ratio(b) - ratio(a),
-  debit: (a, b) => ratio(b) - ratio(a),
-  latence: (a, b) => latencyRatio(a) - latencyRatio(b),
-};
-
 const number = (value, digits = 0) =>
   value.toLocaleString("fr-CA", { minimumFractionDigits: digits, maximumFractionDigits: digits });
-const plural = (count, one, many) => `${number(count)} ${count < 2 ? one : many}`;
-const faults = (entry) => Object.entries(entry.scenarios).filter(([, s]) => s.kind === "fault");
-const totalLost = (entry) => faults(entry).reduce((sum, [, s]) => sum + s.lost, 0);
-const ratio = ({ scenarios: { debit } }) => debit.throughput / debit.reference.throughput;
-const latencyRatio = ({ scenarios: { latence } }) => latence.p50_ms / latence.reference.p50_ms;
+const plural = (count, { one, many }) => `${number(count)} ${count < 2 ? one : many}`;
+const withUnit = (value, metric) => `${number(value, metric.digits)} ${metric.unit}`;
+const tidy = (text) => text.replace(/ ([?!:])/g, "\u00a0$1");
+const faults = (entry) => entry.scenarios.filter((scenario) => scenario.kind === "fault");
+const losses = (scenario) => scenario.counts.filter((count) => count.bad).reduce((sum, count) => sum + count.value, 0);
+
+function find(entry, headline) {
+  const scenario = entry.scenarios.find(({ id }) => id === headline.scenario);
+  const metric = scenario?.metrics.find(({ id }) => id === headline.metric);
+  return metric && { ...metric, runs: scenario.runs };
+}
+const score = (metric) => (metric.ranked_by === "ratio" ? metric.value / metric.reference : metric.value);
+
+/** Les façons de classer une catégorie : la résistance, puis ses propres critères. */
+function sortsOf(entries) {
+  const lost = (entry) => faults(entry).reduce((sum, scenario) => sum + losses(scenario), 0);
+  const { headlines } = entries[0].category;
+  const byHeadline = headlines.map((headline) => ({
+    label: headline.label,
+    compare: (a, b) => {
+      const [x, y] = [find(a, headline), find(b, headline)];
+      return (x.better === "higher" ? -1 : 1) * (score(x) - score(y));
+    },
+  }));
+  const resistance = {
+    label: "Résistance",
+    compare: (a, b) => b.kept - a.kept || lost(a) - lost(b) || (byHeadline[0]?.compare(a, b) ?? 0),
+  };
+  return entries.some((entry) => entry.faults) ? [resistance, ...byHeadline] : byHeadline;
+}
 
 function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
@@ -55,19 +63,19 @@ function marker(kept) {
   return svg("svg", { viewBox: "0 0 32 32", "aria-hidden": "true" }, svg("circle", ring), shape);
 }
 
-/** Cumul des tâches envoyées et traitées. L'écart qui reste à la fin, ce sont les pertes. */
-function trace(scenario) {
-  const { timeline, step_s: step, fault_start_s: start, fault_end_s: end } = scenario.worst;
+/** Cumul du travail envoyé et abouti. L'écart qui reste à la fin, ce sont les pertes. */
+function trace(scenario, unit) {
+  const { done: bins, step_s: step, fault_start_s: start, fault_end_s: end, total, rate } = scenario.timeline;
   const done = [0];
-  for (const count of timeline) done.push(done.at(-1) + count);
-  const sentAt = (time) => Math.min(scenario.jobs, time * scenario.rate);
+  for (const count of bins) done.push(done.at(-1) + count);
+  const sentAt = (time) => Math.min(total, time * rate);
   const span = (done.length - 1) * step;
 
   // Le dessin suit la largeur de l'écran pour que le texte garde une taille lisible.
   const narrow = window.innerWidth < 700;
   const W = narrow ? 350 : 540, H = narrow ? 200 : 230, left = 40, right = 6, top = 26, bottom = 26;
   const x = (time) => left + (time / span) * (W - left - right);
-  const y = (count) => H - bottom - (count / scenario.jobs) * (H - top - bottom);
+  const y = (count) => H - bottom - (count / total) * (H - top - bottom);
 
   const chart = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "trace", role: "img" });
   const label = (text, attributes) => {
@@ -76,41 +84,34 @@ function trace(scenario) {
     return node;
   };
 
-  const width = Math.max(x(end) - x(start), 3);
   chart.append(
-    svg("rect", { x: x(start), y: top, width, height: H - top - bottom, class: "window" }),
-    label(scenario.fault === "worker_kill" ? "worker tué" : "panne", {
-      x: x(start), y: top - 9,
-    }),
+    svg("rect", { x: x(start), y: top, width: Math.max(x(end) - x(start), 3), height: H - top - bottom, class: "window" }),
+    label("panne", { x: x(start), y: top - 9 }),
     svg("line", { x1: left, x2: W - right, y1: y(0), y2: y(0), class: "axis" }),
     label("0", { x: left - 8, y: y(0) + 4, "text-anchor": "end" }),
-    label(number(scenario.jobs), { x: left - 8, y: y(scenario.jobs) + 4, "text-anchor": "end" }),
+    label(number(total), { x: left - 8, y: y(total) + 4, "text-anchor": "end" }),
     label("0 s", { x: left, y: H - 6 }),
     label(`${number(span)} s`, { x: W - right, y: H - 6, "text-anchor": "end" }),
-    svg("path", {
-      class: "sent",
-      d: `M${x(0)} ${y(0)}L${x(scenario.jobs / scenario.rate)} ${y(scenario.jobs)}L${x(span)} ${y(scenario.jobs)}`,
-    }),
+    svg("path", { class: "sent", d: `M${x(0)} ${y(0)}L${x(total / rate)} ${y(total)}L${x(span)} ${y(total)}` }),
     svg("path", {
       class: "done",
       d: "M" + done.map((count, index) => `${x(index * step).toFixed(1)} ${y(count).toFixed(1)}`).join("L"),
     }),
   );
-  if (scenario.lost) {
+  const worst = scenario.counts.find((count) => count.bad && count.value);
+  if (worst) {
     chart.append(
-      svg("line", { x1: W - right, x2: W - right, y1: y(done.at(-1)), y2: y(scenario.jobs), class: "gap" }),
-      label(plural(scenario.lost, "tâche perdue", "tâches perdues"), {
-        x: W - right, y: top - 9, "text-anchor": "end", class: "gap-label",
-      }),
+      svg("line", { x1: W - right, x2: W - right, y1: y(done.at(-1)), y2: y(total), class: "gap" }),
+      label(plural(worst.value, worst), { x: W - right, y: top - 9, "text-anchor": "end", class: "gap-label" }),
     );
   }
 
   const cursor = svg("line", { y1: top, y2: H - bottom, class: "cursor" });
   chart.append(cursor);
   chart.setAttribute("aria-label",
-    `${scenario.title} : ${number(scenario.jobs)} tâches envoyées, ${number(done.at(-1))} traitées à la fin.`);
+    `${scenario.title} : ${plural(total, unit)} au départ, ${number(done.at(-1))} à l'arrivée.`);
 
-  const hint = "Trait plein : tâches traitées. Pointillé : tâches envoyées.";
+  const hint = "Pointillé : envoyé. Trait plein : abouti.";
   const readout = el("p", { className: "readout", textContent: hint });
   chart.addEventListener("pointermove", (event) => {
     const box = chart.getBoundingClientRect();
@@ -120,7 +121,7 @@ function trace(scenario) {
     cursor.setAttribute("x1", x(time));
     cursor.setAttribute("x2", x(time));
     chart.classList.add("active");
-    readout.textContent = `À ${number(time, 1)} s : ${number(sentAt(time))} envoyées, ${number(done[index])} traitées`;
+    readout.textContent = `À ${number(time, 1)} s, en ${unit.many} : ${number(sentAt(time))} au départ, ${number(done[index])} à l'arrivée`;
   });
   chart.addEventListener("pointerleave", () => {
     chart.classList.remove("active");
@@ -130,100 +131,111 @@ function trace(scenario) {
 }
 
 function verdict(scenario) {
-  const facts = [
-    scenario.lost ? null : "aucune perte",
-    scenario.duplicates ? plural(scenario.duplicates, "doublon", "doublons") : "aucun doublon",
-    `retard rattrapé en ${number(scenario.recovery_s, 1)} s`,
-    scenario.restarts ? plural(scenario.restarts, "plantage", "plantages") : null,
-  ].filter(Boolean);
-  const lost = scenario.lost
-    ? el("strong", { className: "failed", textContent: `${plural(scenario.lost, "tâche perdue", "tâches perdues")} sur ${number(scenario.sent)}, ` })
-    : null;
-  const text = facts.join(", ") + ".";
-  return el("p", { className: "verdict" }, lost, lost ? text : text[0].toUpperCase() + text.slice(1));
+  const line = el("p", { className: "verdict" });
+  if (!scenario.kept) line.append(el("strong", { className: "failed", textContent: "Promesse rompue. " }));
+  const found = scenario.counts.filter((count) => count.value).map((count) => plural(count.value, count));
+  if (scenario.restarts) found.push(plural(scenario.restarts, { one: "plantage", many: "plantages" }));
+  const facts = [found.join(", ") || "aucune anomalie", `retard rattrapé en ${number(scenario.recovery_s, 1)} s`].join(", ");
+  line.append(`${facts[0].toUpperCase()}${facts.slice(1)}.`);
+  return line;
 }
 
-function figure(title, value, unit) {
+function figure(entry, headline) {
+  const metric = find(entry, headline);
+  const relative = metric.ranked_by === "ratio";
+  const range = metric.runs > 1 ? `de ${number(metric.low, metric.digits)} à ${withUnit(metric.high, metric)}` : "";
   return el("div", {},
-    el("dt", { textContent: title }),
-    el("dd", {}, value, el("small", { textContent: unit })));
+    el("dt", { textContent: relative ? `${headline.label} face à ${entry.reference}` : headline.label }),
+    el("dd", {}, relative ? `${number(score(metric), 1)}×` : withUnit(metric.value, metric),
+      el("small", { textContent: relative && !range ? withUnit(metric.value, metric) : range })));
 }
 
 function row(entry, rank) {
-  const { queue, scenarios: { debit, latence } } = entry;
+  const { tech, category } = entry;
   const tests = faults(entry);
-  const reference = entry.reference.split(" ")[0];
 
-  const heading = el("h3", { className: "name" },
-    el("a", { href: queue.url, rel: "nofollow noopener", textContent: queue.name }));
   const meta = el("p", { className: "meta" },
-    `Version ${queue.version}, ${queue.profile}`,
+    [`Version ${tech.version}`, tech.profile].filter(Boolean).join(", "),
     entry.source
       ? el("a", { className: "badge", href: entry.source.run_url, rel: "nofollow noopener", textContent: "Communauté" })
       : el("span", { className: "badge", textContent: "Vérifié" }));
+  const title = el("div", { className: "title" },
+    el("h3", { className: "name" }, el("a", { href: tech.url, rel: "nofollow noopener", textContent: tech.name })), meta);
 
-  const marks = el("ul", { className: "marks", ariaLabel: `${entry.kept} pannes surmontées sur ${entry.faults}` },
-    ...tests.map(([id, scenario]) =>
-      el("li", { className: scenario.kept ? "" : "lost" },
+  const marks = tests.length ? el("ul", { className: "marks", ariaLabel: `${entry.kept} pannes surmontées sur ${entry.faults}` },
+    ...tests.map((scenario) => {
+      const lost = losses(scenario);
+      return el("li", { className: scenario.kept ? "" : "lost" },
         marker(scenario.kept),
-        SHORT[id] ?? scenario.title,
+        scenario.short.replace(/ (?=\S{1,2}$)/, "\u00a0"),
         scenario.kept ? null : el("br"),
-        scenario.kept ? null : (scenario.lost ? plural(scenario.lost, "perdue", "perdues") : "promesse rompue"))));
+        scenario.kept ? null : (lost ? `${number(lost)} ${lost < 2 ? "perte" : "pertes"}` : "promesse rompue"));
+    })) : null;
 
-  const figures = el("dl", { className: "figures" },
-    figure(`Débit face à ${reference}`, `${number(ratio(entry), 1)}×`,
-      `de ${number(debit.spread.throughput[0])} à ${number(debit.spread.throughput[1])} tâches/s`),
-    figure("Latence médiane", `${number(latence.p50_ms, 1)} ms`, `99 % sous ${number(latence.p99_ms, 1)} ms`));
+  const figures = el("dl", { className: "figures" }, ...category.headlines.map((headline) => figure(entry, headline)));
 
   const panels = el("div", { className: "faults" });
-  const details = el("details", {}, el("summary", { textContent: "Voir les pannes en détail" }), panels);
+  const details = el("details", {}, el("summary", { textContent: tests.length ? "Voir les pannes en détail" : "En savoir plus" }), panels);
   details.addEventListener("toggle", () => {
     if (panels.childElementCount) return;
-    for (const [, scenario] of tests) {
+    for (const scenario of tests) {
       panels.append(el("article", { className: "fault" },
         el("h3", { textContent: scenario.title }),
-        el("p", { className: "notes", textContent: scenario.description.replace(/ ([?!:])/g, "\u00a0$1") }),
+        el("p", { className: "notes", textContent: tidy(scenario.description) }),
         verdict(scenario),
-        ...trace(scenario)));
+        ...trace(scenario, category.unit)));
     }
-    const about = [`Garantie annoncée : ${GUARANTEE[queue.guarantee] ?? queue.guarantee}.`, queue.notes].filter(Boolean).join(" ");
-    panels.append(el("p", { className: "notes", textContent: about }));
+    panels.append(el("p", { className: "notes", textContent: `Garantie annoncée : ${tech.guarantee}. ${tech.notes}`.trim() }));
   });
 
-  return el("li", { className: "entry" },
-    el("div", { className: "rank", textContent: rank }),
-    el("div", { className: "title" }, heading, meta), marks, figures, details);
-}
-
-function draw(entries, key) {
-  const sorted = [...entries].sort(SORTS[key]);
-  document.getElementById("board").replaceChildren(...sorted.map((entry, index) => row(entry, index + 1)));
+  return el("li", { className: "entry" }, el("div", { className: "rank", textContent: rank }), title, marks, figures, details);
 }
 
 /** Un résultat incomplet est écarté au lieu de faire planter toute la page. */
 function readable(entry) {
   try {
     row(entry, 0);
-    return Number.isFinite(ratio(entry)) && Number.isFinite(latencyRatio(entry));
+    faults(entry).forEach((scenario) => trace(scenario, entry.category.unit));
+    return entry.category.headlines.every((headline) => Number.isFinite(score(find(entry, headline))));
   } catch {
     return false;
   }
 }
 
-/** Le bandeau montre la panne la plus coûteuse du classement, pas un exemple inventé. */
+/** Le bandeau montre la panne la plus coûteuse de la catégorie, pas un exemple inventé. */
 function feature(entries) {
   const worst = entries
-    .flatMap((entry) => faults(entry).map(([, scenario]) => ({ entry, scenario })))
-    .sort((a, b) => b.scenario.lost - a.scenario.lost)[0];
-  if (!worst?.scenario.lost) return;
-  const { entry: { queue }, scenario } = worst;
+    .flatMap((entry) => faults(entry).map((scenario) => ({ entry, scenario })))
+    .sort((a, b) => losses(b.scenario) - losses(a.scenario))[0];
   const holder = document.getElementById("featured");
-  const [chart, readout] = trace(scenario);
-  holder.replaceChildren(chart, readout, el("figcaption", {
-    textContent: `${queue.name} ${queue.version}, ${queue.profile}, test « ${scenario.title.toLowerCase()} » : `
-      + `${plural(scenario.lost, "tâche acceptée n'est jamais revenue", "tâches acceptées ne sont jamais revenues")}.`,
+  holder.hidden = !worst || !losses(worst.scenario);
+  if (holder.hidden) return;
+  const { entry: { tech, category }, scenario } = worst;
+  const count = scenario.counts.find((item) => item.bad && item.value);
+  const caption = [`${tech.name} ${tech.version}`, tech.profile, `test « ${scenario.title.toLowerCase()} »`].filter(Boolean).join(", ");
+  holder.replaceChildren(...trace(scenario, category.unit),
+    el("figcaption", { textContent: `${caption} : ${plural(count.value, count)} sur ${number(scenario.timeline.total)}.` }));
+}
+
+function choices(holder, name, options, onPick) {
+  holder.replaceChildren(...options.map((label, index) => {
+    const input = el("input", { type: "radio", name, checked: index === 0 });
+    input.addEventListener("change", () => onPick(index));
+    return el("label", {}, input, el("span", { textContent: label }));
   }));
-  holder.hidden = false;
+}
+
+function show(entries) {
+  const board = document.getElementById("board");
+  const sorts = sortsOf(entries);
+  const draw = (index) => {
+    const sorted = [...entries].sort(sorts[index].compare);
+    board.replaceChildren(...sorted.map((entry, position) => row(entry, position + 1)));
+  };
+  choices(document.getElementById("sorts"), "sort", sorts.map((sort) => sort.label), draw);
+  document.getElementById("tagline").textContent = entries[0].category.tagline;
+  feature(entries);
+  draw(0);
 }
 
 async function fetchList(url, headers = {}) {
@@ -243,20 +255,33 @@ async function start() {
   }
   // Les résultats de la communauté s'ajoutent s'ils sont disponibles ; leur absence ne casse rien.
   const community = await fetchList(COMMUNITY, { apikey: COMMUNITY_KEY }).catch(() => []);
-  entries.push(...community.map(({ result, source }) => ({ ...result, source })).filter(readable));
-  status.textContent = entries.length ? "" : "Aucun résultat pour l'instant. Ajoute la première queue !";
+  entries.push(...community.map(({ result, source }) => ({ ...result, source })));
+  entries = entries.filter(readable);
+  status.textContent = entries.length ? "" : "Aucun résultat pour l'instant. Ajoute la première techno !";
   if (!entries.length) return;
 
-  feature(entries);
-  const { machine, measured_at: date } = entries[0];
-  document.getElementById("machine").textContent =
-    `Les résultats vérifiés viennent d'une machine à ${machine.cores} cœurs (${machine.cpu}), le `
-    + `${new Date(date).toLocaleDateString("fr-CA", { dateStyle: "long" })}. Compare les ratios plutôt que les chiffres absolus : `
-    + "la queue de référence est toujours mesurée sur la même machine, juste après.";
+  const groups = Map.groupBy(entries, (entry) => entry.category.id);
+  const lists = [...groups.values()].sort((a, b) => a[0].category.name.localeCompare(b[0].category.name));
+  const wanted = Math.max(0, lists.findIndex((list) => list[0].category.id === location.hash.slice(1)));
+  lists.unshift(...lists.splice(wanted, 1));
+  if (lists.length > 1) {
+    document.getElementById("categories").hidden = false;
+    choices(document.getElementById("category-list"), "category", lists.map((list) => list[0].category.name), (index) => {
+      history.replaceState(null, "", `#${lists[index][0].category.id}`);
+      show(lists[index]);
+    });
+  }
+  document.getElementById("board-title").textContent = lists.length > 1 ? "Classement" : lists[0][0].category.name;
+  show(lists[0]);
 
-  const update = () => draw(entries, document.querySelector("input[name=sort]:checked").value);
-  document.querySelectorAll("input[name=sort]").forEach((input) => input.addEventListener("change", update));
-  update();
+  const verified = entries.find((entry) => !entry.source);
+  if (verified) {
+    const { machine, measured_at: date } = verified;
+    document.getElementById("machine").textContent =
+      `Les résultats vérifiés viennent d'une machine à ${machine.cores} cœurs (${machine.cpu}), le `
+      + `${new Date(date).toLocaleDateString("fr-CA", { dateStyle: "long" })}. Pour la vitesse, seul le ratio compte : `
+      + "la techno de référence est toujours mesurée sur la même machine, juste après.";
+  }
 }
 
 start();

@@ -1,4 +1,6 @@
-[queue]
+category = "queue"
+
+[tech]
 id = "miniq"
 name = "miniq"
 version = "0.1.0"
@@ -14,5 +16,7 @@ port = 7000
 
 [adapter]
 build = "."
+
+[adapter.programs]
 produce = ["miniq", "produce"]
 consume = ["miniq", "consume"]

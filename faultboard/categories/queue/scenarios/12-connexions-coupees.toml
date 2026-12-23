@@ -1,0 +1,11 @@
+id = "connexions-coupees"
+title = "Connexions coupées"
+description = "Toutes les connexions sont fermées brutalement, et refusées pendant 5 secondes."
+kind = "fault"
+units = 2200
+rate = 200
+crew = { consume = 2 }
+
+fault = "network_reset"
+at_unit = 600
+duration = 5

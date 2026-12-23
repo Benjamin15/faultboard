@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>faultboard</title>
-<meta name="description" content="Classement ouvert de files de tâches, testées en pleine panne.">
+<meta name="description" content="Classement ouvert de technos, testées en pleine panne.">
 <meta name="theme-color" content="#ffd21f">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -15,44 +15,47 @@
 <header class="band">
   <div class="wrap">
     <p class="wordmark"><img src="icon.svg" alt="" width="28" height="28">faultboard</p>
-    <h1>Que <span class="keep">reste-t-il</span> quand ta queue <span class="keep">tombe ?</span></h1>
-    <p class="lede">On coupe le réseau, on tue la queue, puis on compte les tâches qui ne reviennent pas.</p>
+    <h1>Que <span class="keep">reste-t-il</span> quand tout <span class="keep">tombe ?</span></h1>
+    <p class="lede">On coupe le réseau, on tue le serveur, puis on compte ce qui ne revient pas.</p>
     <figure id="featured" hidden></figure>
   </div>
 </header>
 
 <main class="wrap">
   <section aria-labelledby="board-title">
+    <fieldset id="categories" class="sort" hidden>
+      <legend>Catégorie</legend>
+      <div id="category-list" class="choices"></div>
+    </fieldset>
     <div class="board-head">
       <h2 id="board-title">Classement</h2>
       <fieldset class="sort">
         <legend>Classer par</legend>
-        <label><input type="radio" name="sort" value="resistance" checked><span>Résistance</span></label>
-        <label><input type="radio" name="sort" value="debit"><span>Débit</span></label>
-        <label><input type="radio" name="sort" value="latence"><span>Latence</span></label>
+        <div id="sorts" class="choices"></div>
       </fieldset>
     </div>
+    <p id="tagline" class="tagline"></p>
     <ol id="board" class="board"></ol>
     <p id="status" class="status" role="status">Chargement des résultats…</p>
   </section>
 
   <section class="add" aria-labelledby="add-title">
-    <h2 id="add-title">Ajoute ta queue</h2>
+    <h2 id="add-title">Ajoute ta techno</h2>
     <p>Personne n'a besoin de t'approuver. Tout se passe dans ton propre dépôt.</p>
     <ol class="steps">
-      <li>Écris deux petits programmes : l'un envoie des tâches, l'autre les traite.</li>
-      <li>Décris ta queue dans un fichier <code>faultboard.toml</code>.</li>
+      <li>Écris les petits programmes que demande ta catégorie. Ils relient ta techno au banc.</li>
+      <li>Décris-la dans un fichier <code>faultboard.toml</code>.</li>
       <li>Appelle notre workflow GitHub. Ta ligne apparaît, puis se met à jour à chaque version.</li>
     </ol>
-    <p><a class="button" href="https://github.com/Benjamin15/faultboard/blob/main/docs/AJOUTER-MA-QUEUE.md">Lire le guide</a></p>
+    <p><a class="button" href="https://github.com/Benjamin15/faultboard/blob/main/docs/AJOUTER-MA-TECHNO.md">Lire le guide</a></p>
   </section>
 
   <section aria-labelledby="method-title">
     <h2 id="method-title">Comment c'est mesuré</h2>
-    <p>Le banc envoie des tâches numérotées au hasard et chronomètre lui-même leur retour. Une queue ne donne jamais ses propres chiffres. Seule une tâche qu'elle a acceptée, puis jamais rendue, compte comme perdue.</p>
-    <p>Chaque queue est jugée sur la garantie que son auteur annonce. Avec « au moins une fois », un doublon est permis, une perte ne l'est pas.</p>
+    <p>Le banc envoie du travail identifié au hasard et chronomètre lui-même ce qui revient. Une techno ne donne jamais ses propres chiffres. Une perte, c'est seulement du travail qu'elle a accepté, puis oublié.</p>
+    <p>Chaque techno est jugée sur la garantie que son auteur annonce, pas sur un idéal.</p>
     <p id="machine"></p>
-    <p>Ces machines sont bruyantes : seule sur la nôtre, une même queue peut varier d'un quart d'un passage à l'autre. Un petit écart de débit ne veut donc rien dire. Une tâche perdue, si.</p>
+    <p>Ces machines sont bruyantes : seule sur la nôtre, une même techno peut varier d'un quart d'un passage à l'autre. Un petit écart de vitesse ne veut donc rien dire. Une perte, si.</p>
     <p><a href="https://github.com/Benjamin15/faultboard/blob/main/docs/METHODE.md">Voir la méthode et ses limites</a></p>
   </section>
 </main>

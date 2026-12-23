@@ -1,0 +1,8 @@
+id = "latence"
+title = "Latence"
+description = "200 tâches par seconde : combien de temps entre l'envoi et le traitement ?"
+kind = "measure"
+units = 2000
+rate = 200
+crew = { consume = 2 }
+metrics = ["p50", "p99"]

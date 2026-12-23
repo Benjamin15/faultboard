@@ -21,7 +21,7 @@ async function token(changes: Record<string, unknown> = {}, key = privateKey): P
     aud: `faultboard:${await digest(BODY)}`,
     iat: now,
     exp: now + 300,
-    job_workflow_ref: "Benjamin15/faultboard/.github/workflows/queue.yml@refs/tags/v1",
+    job_workflow_ref: "Benjamin15/faultboard/.github/workflows/bench.yml@refs/tags/v1",
     runner_environment: "github-hosted",
     repository: "moi/ma-queue",
     repository_id: "42",
@@ -58,7 +58,7 @@ Deno.test("un jeton signé par un autre est refusé", async () => {
   await refuse(() => verify(signed, BODY, keys), "jeton");
 });
 
-const workflow = "/.github/workflows/queue.yml@refs/";
+const workflow = "/.github/workflows/bench.yml@refs/";
 for (
   const [name, changes, expected] of [
     ["un autre workflow", { job_workflow_ref: `moi/ma-queue${workflow}tags/v1` }, "workflow officiel"],
@@ -80,21 +80,17 @@ for (
   });
 }
 
-const texts = { name: "x", version: "1", profile: "", notes: "", guarantee: "at-least-once" };
-const result = (queue = {}, rest = {}) => ({
-  schema: 1,
-  queue: { id: "ma-queue", url: "https://exemple.com", ...texts, ...queue },
-  faults: 5,
-  suspect: false,
-  scenarios: Object.fromEntries([..."abcdefg"].map((id) => [id, {}])),
-  ...rest,
+const FIXTURE = JSON.parse(
+  await Deno.readTextFile(new URL("../../../tests/fixtures/kv.json", import.meta.url)),
+);
+const result = (tech = {}, rest = {}) => ({ ...FIXTURE, tech: { ...FIXTURE.tech, ...tech }, ...rest });
+
+Deno.test("un vrai résultat passe, quelle que soit sa catégorie", () => {
+  const { category, tech } = parse(encode(result()));
+  if (category.id !== "kv" || tech.id !== "redis-memoire") throw new Error(`${category.id}/${tech.id}`);
 });
 
-Deno.test("un résultat complet passe", () => {
-  if (parse(encode(result())).queue.id !== "ma-queue") throw new Error("mauvaise queue");
-});
-
-Deno.test("un résultat mal formé ou suspect est refusé", async () => {
+Deno.test("un résultat mal formé, partiel ou suspect est refusé", async () => {
   const bodies = [
     new TextEncoder().encode("pas du json"),
     encode([]),
@@ -103,9 +99,12 @@ Deno.test("un résultat mal formé ou suspect est refusé", async () => {
     encode(result({ url: "javascript:alert(1)" })),
     encode(result({ id: "../x" })),
     encode(result({ notes: "x".repeat(301) })),
-    encode(result({}, { faults: 1 })),
+    encode(result({}, { category: { id: "../x" } })),
+    encode(result({}, { scenarios: [] })),
+    encode(result({}, { scenarios: {} })),
   ];
   for (const body of bodies) await refuse(() => parse(body), "mal formé");
+  await refuse(() => parse(encode(result({}, { complete: false }))), "partiel");
   await refuse(() => parse(encode(result({}, { suspect: true }))), "injoignable");
   await refuse(() => parse(new Uint8Array(200_001)), "volumineux");
 });

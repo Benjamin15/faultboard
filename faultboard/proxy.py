@@ -1,4 +1,4 @@
-"""Petit proxy TCP placé entre les programmes et la queue, pour simuler les pannes réseau.
+"""Petit proxy TCP placé entre les programmes et le service testé, pour simuler les pannes réseau.
 
 Il est piloté par le banc sur son entrée standard :
 

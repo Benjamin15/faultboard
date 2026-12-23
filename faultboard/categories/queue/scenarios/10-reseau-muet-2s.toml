@@ -1,0 +1,11 @@
+id = "reseau-muet-2s"
+title = "Réseau muet 2 s"
+description = "Plus un octet ne passe pendant 2 secondes, puis tout repart. Les connexions restent ouvertes."
+kind = "fault"
+units = 1600
+rate = 200
+crew = { consume = 2 }
+
+fault = "network_stall"
+at_unit = 600
+duration = 2

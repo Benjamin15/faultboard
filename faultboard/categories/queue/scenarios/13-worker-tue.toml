@@ -1,0 +1,12 @@
+id = "worker-tue"
+title = "Worker tué"
+description = "Un des deux workers est tué en plein travail. Sa tâche est-elle confiée à l'autre ?"
+kind = "fault"
+units = 640
+rate = 80
+crew = { consume = 2 }
+options = { work_ms = 20 }
+
+fault = "program_kill"
+at_unit = 240
+target = "consume"

@@ -1,8 +1,12 @@
 # faultboard
 
-Un classement ouvert de files de tâches, testées en vitesse **et en pleine panne** : réseau coupé, worker tué, queue tuée. N'importe qui peut ajouter la sienne depuis son propre dépôt, sans demander la permission.
+Un classement ouvert de technos, testées en vitesse **et en pleine panne** : réseau coupé, programme tué, serveur tué. N'importe qui peut ajouter la sienne depuis son propre dépôt, sans demander la permission.
 
-- [Ajouter ma queue](docs/AJOUTER-MA-QUEUE.md)
+Première catégorie : les [files de tâches](docs/categories/queue.md). Le banc n'est lié à aucune famille de technos, donc d'autres peuvent suivre.
+
+- [Voir le classement](https://faultboard.vercel.app)
+- [Ajouter ma techno](docs/AJOUTER-MA-TECHNO.md)
+- [Créer une catégorie](docs/CREER-UNE-CATEGORIE.md)
 - [Méthode et limites](docs/METHODE.md)
 
 ## Essayer
@@ -10,11 +14,11 @@ Un classement ouvert de files de tâches, testées en vitesse **et en pleine pan
 Il faut Docker et Python 3.12 ou plus. Le banc n'a aucune dépendance.
 
 ```bash
-python -m faultboard check adapters/redis        # respecte-t-elle le contrat ? (quelques secondes)
-python -m faultboard run adapters/redis          # tous les tests (10 minutes environ)
-python -m faultboard run adapters/redis --only queue-tuee   # un seul test
-python -m faultboard publish results site/data/results.json
-python -m http.server -d site 8000               # voir le classement
+python -m faultboard list                            # catégories et technos du dépôt
+python -m faultboard check adapters/queue/redis      # respecte-t-elle le contrat ? (quelques secondes)
+python -m faultboard run adapters/queue/redis        # tous les tests (10 minutes environ)
+python -m faultboard run adapters/queue/redis --quick   # version courte (1 à 2 minutes)
+python -m faultboard report results -o rapport.md    # le rapport lisible
 ```
 
 Derrière un proxy d'entreprise, passe les options de `docker build` dans `FAULTBOARD_BUILD_ARGS`.
@@ -23,21 +27,28 @@ Derrière un proxy d'entreprise, passe les options de `docker build` dans `FAULT
 
 | Dossier | Rôle |
 |---|---|
-| `faultboard/` | le banc : charge, pannes, mesures. Chaque panne est un fichier dans `faultboard/scenarios/` |
-| `adapters/` | Postgres (la référence) et Redis, avec et sans journal |
+| `faultboard/` | le cœur : conteneurs, pannes, répétitions, rapport. Il ne sait pas ce qu'il teste |
+| `faultboard/categories/` | une famille de technos par dossier : sa charge, ses promesses, ses pannes |
+| `adapters/<catégorie>/` | les technos mesurées par ce dépôt, dont la référence de chaque catégorie |
 | `examples/miniq/` | une queue inventée en Go, ajoutée en suivant seulement la doc publique |
-| `.github/workflows/queue.yml` | le workflow que les auteurs appellent depuis leur dépôt |
+| `.github/workflows/bench.yml` | le workflow que les auteurs appellent depuis leur dépôt |
 | `site/` | la page du classement, sans framework |
 | `supabase/` | la table des résultats et la fonction `submit`, qui reçoit les résultats signés par GitHub |
 
+Chaque résultat décrit lui-même sa catégorie, ses chiffres et ses unités. Le site, le rapport et la réception n'ont donc aucune ligne propre à une catégorie, et un test le vérifie.
+
+## Le rapport du CI
+
+À la fin de chaque passage, `rapport.md` est publié en artifact et affiché dans le résumé du passage. Il est écrit même quand une étape échoue. Les auteurs qui appellent `bench.yml` reçoivent le même rapport dans leur dépôt.
+
 ## Comment un résultat arrive au classement
 
-1. L'auteur publie une version de sa queue. Son dépôt appelle `queue.yml`.
+1. L'auteur publie une version de sa techno. Son dépôt appelle `bench.yml`.
 2. Le test tourne chez GitHub, dans le compte de l'auteur. Son code reste dans des conteneurs.
 3. GitHub signe un jeton qui dit quel workflow a tourné, dans quel dépôt et sur quel type de machine. L'empreinte du résultat est inscrite dedans.
 4. La fonction `submit` vérifie la signature, le workflow, la machine et l'empreinte, puis enregistre la ligne avec le badge **Communauté**.
 
-Les résultats de `results/`, mesurés par ce dépôt, portent le badge **Vérifié**.
+Les résultats de `results/`, mesurés par ce dépôt, portent le badge **Vérifié**. Pour les rafraîchir : lance le workflow CI à la main en cochant `complet`, copie les fichiers obtenus dans `results/`, puis `python -m faultboard publish results site/data/results.json`.
 
 ## Mise en ligne
 
@@ -46,16 +57,16 @@ Le site est statique, sur Vercel. Il lit `site/data/results.json`, puis ajoute l
 Pour repartir de zéro ailleurs :
 
 1. Crée un projet Supabase, applique `supabase/migrations/` et déploie `supabase/functions/submit`.
-2. Remplace l'adresse et la clé publique Supabase dans `site/app.js`, `vercel.json` et `queue.yml`.
+2. Remplace l'adresse et la clé publique Supabase dans `site/app.js`, `vercel.json` et `bench.yml`.
 3. Importe le dépôt dans Vercel. Il n'y a rien à compiler.
 4. Publie le tag `v1`. La fonction refuse les résultats produits par une version non publiée.
 
-Si tu renommes le dépôt, change aussi `Benjamin15/faultboard` dans `queue.yml`, `supabase/functions/submit/submission.ts`, `site/` et `docs/`.
+Si tu renommes le dépôt, change aussi `Benjamin15/faultboard` dans `.github/workflows/`, `supabase/functions/submit/submission.ts`, `site/` et `docs/`.
 
 ## Développer
 
 ```bash
 pip install ruff pytest
 ruff check . && ruff format --check . && pytest -q
-cd supabase/functions/submit && deno test
+cd supabase/functions/submit && deno test --allow-read
 ```
