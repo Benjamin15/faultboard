@@ -34,7 +34,7 @@ PROGRAM_MEMORY, SERVICE_MEMORY = "1g", "2g"  # sauf si le scénario en décide a
 # /tmp doit permettre l'exécution : beaucoup de librairies Java y déposent leur code natif.
 SANDBOX = (
     "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--read-only",
-    "--tmpfs", "/tmp:exec", "--pids-limit", "512",
+    "--tmpfs", "/tmp:exec", "--pids-limit", "4096",
 )  # fmt: skip
 
 
