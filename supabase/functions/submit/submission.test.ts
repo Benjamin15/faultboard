@@ -50,28 +50,32 @@ Deno.test("un résultat authentique est accepté", async () => {
 
 Deno.test("un résultat modifié après coup est refusé", async () => {
   const signed = await token();
-  await refuse(() => verify(signed, encode({ schema: 1, kept: 5 }), keys), "jeton");
+  await refuse(() => verify(signed, encode({ schema: 1, kept: 5 }), keys), "token rejected");
 });
 
 Deno.test("un jeton signé par un autre est refusé", async () => {
   const signed = await token({}, stranger.privateKey);
-  await refuse(() => verify(signed, BODY, keys), "jeton");
+  await refuse(() => verify(signed, BODY, keys), "token rejected");
 });
 
 const workflow = "/.github/workflows/bench.yml@refs/";
 for (
   const [name, changes, expected] of [
-    ["un autre workflow", { job_workflow_ref: `moi/ma-queue${workflow}tags/v1` }, "workflow officiel"],
+    [
+      "un autre workflow",
+      { job_workflow_ref: `moi/ma-queue${workflow}tags/v1` },
+      "official faultboard workflow",
+    ],
     [
       "une branche non publiée",
       { job_workflow_ref: `Benjamin15/faultboard${workflow}heads/x` },
-      "workflow officiel",
+      "official faultboard workflow",
     ],
-    ["aucun workflow partagé", { job_workflow_ref: undefined }, "workflow officiel"],
-    ["une machine personnelle", { runner_environment: "self-hosted" }, "machine de GitHub"],
+    ["aucun workflow partagé", { job_workflow_ref: undefined }, "official faultboard workflow"],
+    ["une machine personnelle", { runner_environment: "self-hosted" }, "GitHub-hosted"],
     ["un dépôt privé", { repository_visibility: "private" }, "public"],
-    ["un jeton expiré", { exp: 1 }, "jeton"],
-    ["un autre émetteur", { iss: "https://exemple.com" }, "jeton"],
+    ["un jeton expiré", { exp: 1 }, "token rejected"],
+    ["un autre émetteur", { iss: "https://exemple.com" }, "token rejected"],
   ] as [string, Record<string, unknown>, string][]
 ) {
   Deno.test(`refusé : ${name}`, async () => {
@@ -90,6 +94,10 @@ Deno.test("un vrai résultat passe, quelle que soit sa catégorie", () => {
   if (category.id !== "kv" || tech.id !== "redis-memoire") throw new Error(`${category.id}/${tech.id}`);
 });
 
+Deno.test("les textes d'un auteur peuvent n'exister que dans une langue", () => {
+  parse(encode(result({ notes: "une seule langue", profile: { en: "only one" } })));
+});
+
 Deno.test("un résultat mal formé, partiel ou suspect est refusé", async () => {
   const bodies = [
     new TextEncoder().encode("pas du json"),
@@ -99,12 +107,18 @@ Deno.test("un résultat mal formé, partiel ou suspect est refusé", async () =>
     encode(result({ url: "javascript:alert(1)" })),
     encode(result({ id: "../x" })),
     encode(result({ notes: "x".repeat(301) })),
+    encode(result({ notes: { fr: "x".repeat(301) } })),
+    encode(result({ notes: { fr: 3 } })),
+    encode(result({ notes: { html: "x" } })),
+    encode(result({ notes: {} })),
+    encode(result({ notes: null })),
+    encode(result({ name: { fr: "x" } })),
     encode(result({}, { category: { id: "../x" } })),
     encode(result({}, { scenarios: [] })),
     encode(result({}, { scenarios: {} })),
   ];
-  for (const body of bodies) await refuse(() => parse(body), "mal formé");
-  await refuse(() => parse(encode(result({}, { complete: false }))), "partiel");
-  await refuse(() => parse(encode(result({}, { suspect: true }))), "injoignable");
-  await refuse(() => parse(new Uint8Array(200_001)), "volumineux");
+  for (const body of bodies) await refuse(() => parse(body), "malformed");
+  await refuse(() => parse(encode(result({}, { complete: false }))), "partial");
+  await refuse(() => parse(encode(result({}, { suspect: true }))), "unreachable");
+  await refuse(() => parse(new Uint8Array(200_001)), "too large");
 });

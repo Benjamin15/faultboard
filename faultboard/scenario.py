@@ -6,17 +6,18 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .text import Text, is_text
+
 FAULTS = ("network_stall", "network_reset", "service_kill", "power_cut", "program_kill")
 
 
 @dataclass(frozen=True)
 class Scenario:
     id: str
-    title: str
-    description: str
+    title: Text
+    description: Text
     kind: str  # "measure" : on compare des chiffres ; "fault" : on vérifie une promesse
     units: int  # nombre d'unités de travail envoyées
-    short: str = ""  # titre court pour les petits écrans
     rate: float | None = None  # unités par seconde ; None = aussi vite que possible
     repeats: int = 3
     quick: bool = True  # fait-il partie du passage rapide ?
@@ -41,16 +42,18 @@ def load(path: Path) -> Scenario:
     try:
         scenario = Scenario(**data | {"metrics": tuple(data.get("metrics", ()))})
     except TypeError as error:
-        raise ValueError(f"{path.name} : {error}") from None
+        raise ValueError(f"{path.name}: {error}") from None
+    if not is_text(scenario.title) or not is_text(scenario.description):
+        raise ValueError(f"{path.name}: title and description must be text, or a table with en and fr")
     if scenario.kind not in ("measure", "fault"):
-        raise ValueError(f"{path.name} : kind doit valoir measure ou fault")
+        raise ValueError(f"{path.name}: kind must be measure or fault")
     if scenario.kind == "fault":
         if scenario.fault not in FAULTS:
-            raise ValueError(f"{path.name} : panne inconnue « {scenario.fault} »")
+            raise ValueError(f"{path.name}: unknown fault '{scenario.fault}'")
         if not 0 < scenario.at_unit < scenario.units:
-            raise ValueError(f"{path.name} : at_unit doit tomber pendant l'envoi")
+            raise ValueError(f"{path.name}: at_unit must fall while work is being sent")
         if scenario.rate is None:
-            raise ValueError(f"{path.name} : une panne demande un rythme régulier (rate)")
+            raise ValueError(f"{path.name}: a fault needs a steady pace (rate)")
         if (scenario.fault == "program_kill") != bool(scenario.target):
-            raise ValueError(f"{path.name} : target va avec program_kill, et seulement avec lui")
+            raise ValueError(f"{path.name}: target goes with program_kill, and only with it")
     return scenario

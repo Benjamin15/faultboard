@@ -6,7 +6,8 @@ name = "Redis"
 version = "8"
 url = "https://redis.io/"
 guarantee = "durable"
-notes = "Sans journal, donc la promesse est fausse exprès."
+notes.en = "No log, so the promise is false on purpose."
+notes.fr = "Sans journal, donc la promesse est fausse exprès."
 
 [service]
 image = "redis:8-alpine"

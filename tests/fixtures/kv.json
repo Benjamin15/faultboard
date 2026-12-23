@@ -1,22 +1,40 @@
 {
  "schema": 1,
- "harness": "0.2.0",
+ "harness": "0.3.0",
  "category": {
   "id": "kv",
-  "name": "Stockage clé-valeur",
-  "tagline": "On relit tout à la fin, et on compte les écritures confirmées qui ont disparu.",
+  "name": {
+   "en": "Key-value stores",
+   "fr": "Stockage clé-valeur"
+  },
+  "tagline": {
+   "en": "We read everything back at the end and count the confirmed writes that vanished.",
+   "fr": "On relit tout à la fin, et on compte les écritures confirmées qui ont disparu."
+  },
   "unit": {
-   "one": "écriture",
-   "many": "écritures"
+   "one": {
+    "en": "write",
+    "fr": "écriture"
+   },
+   "many": {
+    "en": "writes",
+    "fr": "écritures"
+   }
   },
   "headlines": [
    {
-    "label": "Débit",
+    "label": {
+     "en": "Throughput",
+     "fr": "Débit"
+    },
     "scenario": "ecriture",
     "metric": "throughput"
    },
    {
-    "label": "Relecture",
+    "label": {
+     "en": "Read back",
+     "fr": "Relecture"
+    },
     "scenario": "ecriture",
     "metric": "kept"
    }
@@ -28,8 +46,14 @@
   "version": "8",
   "url": "https://redis.io/",
   "profile": "",
-  "notes": "Sans journal, donc la promesse est fausse exprès.",
-  "guarantee": "une écriture confirmée est conservée"
+  "notes": {
+   "en": "No log, so the promise is false on purpose.",
+   "fr": "Sans journal, donc la promesse est fausse exprès."
+  },
+  "guarantee": {
+   "en": "a confirmed write is kept",
+   "fr": "une écriture confirmée est conservée"
+  }
  },
  "reference": "Redis",
  "complete": true,
@@ -39,51 +63,71 @@
  "scenarios": [
   {
    "id": "ecriture",
-   "title": "Écriture",
-   "short": "Écriture",
-   "description": "2 000 écritures d'un coup.",
+   "title": {
+    "en": "Writes",
+    "fr": "Écriture"
+   },
+   "description": {
+    "en": "2,000 writes at once.",
+    "fr": "2 000 écritures d'un coup."
+   },
    "kind": "measure",
    "runs": 1,
    "metrics": [
     {
      "id": "throughput",
-     "label": "Débit",
-     "unit": "écritures/s",
+     "label": {
+      "en": "Throughput",
+      "fr": "Débit"
+     },
+     "unit": {
+      "en": "writes/s",
+      "fr": "écritures/s"
+     },
      "better": "higher",
      "digits": 0,
      "ranked_by": "ratio",
-     "value": 8482.318,
-     "low": 8482.318,
-     "high": 8482.318,
-     "reference": 8482.318
+     "value": 13011.292,
+     "low": 13011.292,
+     "high": 13011.292,
+     "reference": 13011.292
     },
     {
      "id": "p50",
-     "label": "Latence médiane",
+     "label": {
+      "en": "Median latency",
+      "fr": "Latence médiane"
+     },
      "unit": "ms",
      "better": "lower",
      "digits": 1,
      "ranked_by": "ratio",
-     "value": 98.159,
-     "low": 98.159,
-     "high": 98.159,
-     "reference": 98.159
+     "value": 92.591,
+     "low": 92.591,
+     "high": 92.591,
+     "reference": 92.591
     },
     {
      "id": "p99",
-     "label": "Latence au 99e centile",
+     "label": {
+      "en": "99th percentile latency",
+      "fr": "Latence au 99e centile"
+     },
      "unit": "ms",
      "better": "lower",
      "digits": 1,
      "ranked_by": "ratio",
-     "value": 227.56,
-     "low": 227.56,
-     "high": 227.56,
-     "reference": 227.56
+     "value": 150.584,
+     "low": 150.584,
+     "high": 150.584,
+     "reference": 150.584
     },
     {
      "id": "kept",
-     "label": "Relecture correcte",
+     "label": {
+      "en": "Read back correctly",
+      "fr": "Relecture correcte"
+     },
      "unit": "%",
      "better": "higher",
      "digits": 1,
@@ -97,9 +141,14 @@
   },
   {
    "id": "serveur-tue",
-   "title": "Serveur tué",
-   "short": "Serveur tué",
-   "description": "Le serveur est tué puis relancé une seconde plus tard. Tout est relu à la fin.",
+   "title": {
+    "en": "Server killed",
+    "fr": "Serveur tué"
+   },
+   "description": {
+    "en": "The server is killed, then restarted one second later. Everything is read back at the end.",
+    "fr": "Le serveur est tué puis relancé une seconde plus tard. Tout est relu à la fin."
+   },
    "kind": "fault",
    "runs": 1,
    "fault": "service_kill",
@@ -107,21 +156,27 @@
    "counts": [
     {
      "id": "lost",
-     "one": "écriture perdue",
-     "many": "écritures perdues",
+     "one": {
+      "en": "lost write",
+      "fr": "écriture perdue"
+     },
+     "many": {
+      "en": "lost writes",
+      "fr": "écritures perdues"
+     },
      "bad": true,
      "value": 205
     }
    ],
-   "recovery_s": 0.33,
+   "recovery_s": 0.31,
    "restarts": 0,
    "bypassed": 0,
    "timeline": {
     "step_s": 0.5,
     "done": [
      100,
-     100,
-     5,
+     99,
+     6,
      0,
      195,
      0,
@@ -129,8 +184,8 @@
     ],
     "total": 400,
     "rate": 200,
-    "fault_start_s": 1.09,
-    "fault_end_s": 2.09
+    "fault_start_s": 1.1,
+    "fault_end_s": 2.1
    }
   }
  ],
@@ -140,5 +195,5 @@
   "system": "Linux 6.18.44-fc-v5705",
   "docker": "29.10.2"
  },
- "measured_at": "2026-12-23T13:22:41+00:00"
+ "measured_at": "2026-12-23T14:26:31+00:00"
 }

@@ -1,6 +1,8 @@
 id = "ecriture"
-title = "Écriture"
-description = "2 000 écritures d'un coup."
+title.en = "Writes"
+title.fr = "Écriture"
+description.en = "2,000 writes at once."
+description.fr = "2 000 écritures d'un coup."
 kind = "measure"
 units = 2000
 repeats = 1

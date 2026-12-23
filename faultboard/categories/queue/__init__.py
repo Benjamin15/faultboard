@@ -17,6 +17,7 @@ from ...category import (
     speed_metrics,
 )
 from ...scenario import Scenario
+from ...text import both
 from .ledger import Ledger
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -64,25 +65,36 @@ class QueueWorkload(Workload):
 
 class Queue(Category):
     id = "queue"
-    name = "Files de tâches"
-    tagline = "On compte les tâches acceptées qui ne ressortent jamais."
-    unit = Unit("tâche", "tâches")
+    name = both("Task queues", "Files de tâches")
+    tagline = both(
+        "We count the tasks a queue accepts and never delivers.",
+        "On compte les tâches acceptées qui ne ressortent jamais.",
+    )
+    unit = Unit(both("task", "tâche"), both("tasks", "tâches"))
     roles = ("produce", "consume")
     guarantees = {
-        "at-least-once": "au moins une fois",
-        "at-most-once": "au plus une fois",
-        "exactly-once": "exactement une fois",
+        "at-least-once": both("at least once", "au moins une fois"),
+        "at-most-once": both("at most once", "au plus une fois"),
+        "exactly-once": both("exactly once", "exactement une fois"),
     }
     metrics = speed_metrics(unit)
     counts = (
-        Count("lost", "tâche perdue", "tâches perdues", bad=True),
-        Count("duplicates", "doublon", "doublons"),
-        Count("refused", "tâche jamais acceptée", "tâches jamais acceptées"),
-        Count("unknown", "ligne inattendue", "lignes inattendues"),
+        Count("lost", both("lost task", "tâche perdue"), both("lost tasks", "tâches perdues"), bad=True),
+        Count("duplicates", both("duplicate", "doublon"), both("duplicates", "doublons")),
+        Count(
+            "refused",
+            both("task never accepted", "tâche jamais acceptée"),
+            both("tasks never accepted", "tâches jamais acceptées"),
+        ),
+        Count(
+            "unknown",
+            both("unexpected line", "ligne inattendue"),
+            both("unexpected lines", "lignes inattendues"),
+        ),
     )
     headlines = (
-        Headline("Débit", "debit", "throughput"),
-        Headline("Latence", "latence", "p50"),
+        Headline(both("Throughput", "Débit"), "debit", "throughput"),
+        Headline(both("Latency", "Latence"), "latence", "p50"),
     )
     folder = Path(__file__).parent
     reference = ROOT / "adapters" / "queue" / "postgres"
@@ -98,7 +110,7 @@ class Queue(Category):
         return counts["lost"] == counts["duplicates"] == 0
 
     def contract(self) -> Scenario:
-        return Scenario("contrat", "Contrat", "", "measure", units=300, rate=150, crew={"consume": 2})
+        return Scenario("contract", "Contract", "", "measure", units=300, rate=150, crew={"consume": 2})
 
 
 CATEGORY = Queue()

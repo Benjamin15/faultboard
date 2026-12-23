@@ -25,14 +25,14 @@ async function save(result: Result, source: Source): Promise<void> {
       submitted_at: new Date().toISOString(),
     }),
   });
-  if (!response.ok) throw new Error(`base de données : ${response.status} ${await response.text()}`);
+  if (!response.ok) throw new Error(`database: ${response.status} ${await response.text()}`);
 }
 
 Deno.serve(async (request) => {
-  if (request.method !== "POST") return Response.json({ error: "POST seulement" }, { status: 405 });
+  if (request.method !== "POST") return Response.json({ error: "POST only" }, { status: 405 });
   try {
     if (Number(request.headers.get("Content-Length") ?? 0) > MAX_BYTES) {
-      throw new Rejected("résultat trop volumineux");
+      throw new Rejected("result too large");
     }
     const body = new Uint8Array(await request.arrayBuffer());
     const token = (request.headers.get("Authorization") ?? "").replace(/^Bearer /, "");
@@ -43,6 +43,6 @@ Deno.serve(async (request) => {
   } catch (error) {
     if (error instanceof Rejected) return Response.json({ error: error.message }, { status: 422 });
     console.error(error);
-    return Response.json({ error: "erreur interne, réessaie plus tard" }, { status: 500 });
+    return Response.json({ error: "internal error, try again later" }, { status: 500 });
   }
 });

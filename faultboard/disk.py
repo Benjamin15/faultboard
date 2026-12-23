@@ -55,13 +55,14 @@ class Disk:
         """
         await self._sh(f"mount {self.devices[-1]} /mnt && sync -f /mnt && umount /mnt")
 
-    async def cut(self, container: str) -> None:
-        """Coupe le courant : `container` disparaît, et le disque avec ce qu'il n'a pas écrit."""
+    async def copy(self) -> None:
+        """Garde le disque dans l'état exact où il se trouve. Le service doit être figé."""
         life = len(self.devices)
-        await docker("pause", container)
         await self._sh(f"cp --sparse=always /images/{life} /images/{life + 1}")
-        await docker("rm", "-f", "-v", container)
-        await self._plug(f"/images/{life + 1}")
+
+    async def swap(self) -> None:
+        """Remplace le disque par sa dernière copie. L'ancien service doit être supprimé."""
+        await self._plug(f"/images/{len(self.devices) + 1}")
 
     async def _plug(self, image: str) -> None:
         self.devices.append(await self._sh(f"losetup --find --show {image}"))

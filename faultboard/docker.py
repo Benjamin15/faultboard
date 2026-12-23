@@ -20,7 +20,7 @@ async def docker(*args: str, check: bool = True, quiet: bool = False) -> str:
     out, err = await process.communicate()
     if check and process.returncode != 0:
         detail = err.decode(errors="replace").strip()[-1500:]
-        raise DockerError(f"docker {' '.join(args[:3])}… a échoué :\n{detail}")
+        raise DockerError(f"docker {' '.join(args[:3])}… failed:\n{detail}")
     return "" if quiet else out.decode(errors="replace").strip()
 
 

@@ -18,6 +18,7 @@ from .docker import docker
 from .manifest import Manifest
 from .rig import BenchError, Images, Rig, build_images
 from .scenario import Scenario
+from .text import pick, plural
 
 SCHEMA = 1
 IDLE_TIMEOUT = 40.0  # sans aucune activité pendant ce temps, ce qui manque ne viendra plus
@@ -66,7 +67,7 @@ async def run_once(
         await workload.verify()
         outcome = workload.outcome(origin, fault)
         if not outcome.completions:
-            raise BenchError(f"aucune {category.unit.one} n'a abouti (voir {logs})")
+            raise BenchError(f"no {pick(category.unit.one)} came through (see {logs})")
         return Run(outcome, rig.restarts, origin, fault)
 
 
@@ -85,7 +86,6 @@ def summarize(
     base = {
         "id": scenario.id,
         "title": scenario.title,
-        "short": scenario.short or scenario.title,
         "description": scenario.description,
         "kind": scenario.kind,
         "runs": len(runs),
@@ -146,17 +146,17 @@ async def check(category: Category, manifest: Manifest, logs: Path) -> str:
     category.check(manifest)
     images = await build_images(manifest)
     scenario = category.contract()
-    run = await run_once(category, manifest, images, scenario, logs / "contrat")
+    run = await run_once(category, manifest, images, scenario, logs / "contract")
     problems = [
-        f"{value} {spec.one if value < 2 else spec.many}"
+        f"{value} {plural(value, spec.one, spec.many)}"
         for spec in category.counts
         if (value := run.outcome.counts[spec.id])
     ]
     if run.restarts:
-        problems.append(f"{run.restarts} plantage(s) (voir {logs})")
+        problems.append(f"{run.restarts} crash(es) (see {logs})")
     if problems:
-        raise BenchError("Contrat non respecté, sans aucune panne : " + ", ".join(problems))
-    return f"{scenario.units} {category.unit.many} sur {scenario.units}"
+        raise BenchError("Contract broken, without any fault: " + ", ".join(problems))
+    return f"{scenario.units} of {scenario.units} {pick(category.unit.many)}"
 
 
 async def bench(
@@ -173,10 +173,10 @@ async def bench(
     category.check(manifest)
     scenarios = [s for s in category.scenarios() if (not only or s.id in only) and (s.quick or not quick)]
     if not scenarios:
-        raise BenchError(f"aucun scénario ne correspond à {only}")
+        raise BenchError(f"no scenario matches {only}")
     if reference and reference.id == manifest.id:
         reference = None
-    say(f"Préparation de {manifest.name}…")
+    say(f"Preparing {manifest.name}…")
     images = await build_images(manifest)
     reference_images = await build_images(reference) if reference else None
 
@@ -185,7 +185,7 @@ async def bench(
         repeats = 1 if quick else scenario.repeats
         runs, baseline = [], []
         for number in range(1, repeats + 1):
-            say(f"  {scenario.title}, passage {number}/{repeats}")
+            say(f"  {pick(scenario.title)}, run {number}/{repeats}")
             place = logs / f"{scenario.id}-{number}"
             runs.append(await run_once(category, manifest, images, scenario, place))
             # La référence tourne juste après, sur la même machine, pour que le ratio soit juste.
@@ -223,17 +223,18 @@ async def bench(
 def one_line(result: dict) -> str:
     if result["kind"] == "measure":
         return ", ".join(
-            f"{m['label'].lower()} {m['value']:.{m['digits']}f} {m['unit']}" for m in result["metrics"]
+            f"{pick(m['label']).lower()} {m['value']:.{m['digits']}f} {pick(m['unit'])}"
+            for m in result["metrics"]
         )
-    verdict = "promesse tenue" if result["kept"] else "PROMESSE NON TENUE"
+    verdict = "promise kept" if result["kept"] else "PROMISE BROKEN"
     found = [
-        f"{c['value']} {c['one'] if c['value'] < 2 else c['many']}" for c in result["counts"] if c["value"]
+        f"{c['value']} {plural(c['value'], c['one'], c['many'])}" for c in result["counts"] if c["value"]
     ]
-    return ", ".join([verdict, *found, f"retard rattrapé en {result['recovery_s']} s"])
+    return ", ".join([verdict, *found, f"caught up in {result['recovery_s']} s"])
 
 
 async def _machine() -> dict:
-    model = "inconnu"
+    model = "unknown"
     try:
         for line in Path("/proc/cpuinfo").read_text().splitlines():
             if line.startswith("model name"):

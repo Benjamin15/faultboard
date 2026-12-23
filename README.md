@@ -1,72 +1,80 @@
 # faultboard
 
-Un classement ouvert de technos, testées en vitesse **et en pleine panne** : réseau coupé, programme tué, serveur tué. N'importe qui peut ajouter la sienne depuis son propre dépôt, sans demander la permission.
+[Version française](README.fr.md)
 
-Première catégorie : les [files de tâches](docs/categories/queue.md). Le banc n'est lié à aucune famille de technos, donc d'autres peuvent suivre.
+An open leaderboard of technologies, tested for speed **and while things break**: network down, program killed, power cut. Anyone can add their own from their own repository, without asking for permission.
 
-- [Voir le classement](https://faultboard.vercel.app)
-- [Ajouter ma techno](docs/AJOUTER-MA-TECHNO.md)
-- [Créer une catégorie](docs/CREER-UNE-CATEGORIE.md)
-- [Méthode et limites](docs/METHODE.md)
+First category: [task queues](docs/categories/queue.md). The bench is not tied to any family of technologies, so others can follow.
 
-## Essayer
+- [See the leaderboard](https://faultboard.vercel.app)
+- [Add your technology](docs/ADD-YOUR-TECH.md)
+- [Create a category](docs/CREATE-A-CATEGORY.md)
+- [Method and limits](docs/METHOD.md)
 
-Il faut Docker et Python 3.12 ou plus. Le banc n'a aucune dépendance.
+## Try it
+
+You need Docker and Python 3.12 or later. The bench has no dependencies.
 
 ```bash
-python -m faultboard list                            # catégories et technos du dépôt
-python -m faultboard check adapters/queue/redis      # respecte-t-elle le contrat ? (quelques secondes)
-python -m faultboard run adapters/queue/redis        # tous les tests (10 minutes environ)
-python -m faultboard run adapters/queue/redis --quick   # version courte (1 à 2 minutes)
-python -m faultboard report results -o rapport.md    # le rapport lisible
+python -m faultboard list                               # categories and technologies in this repository
+python -m faultboard check adapters/queue/redis         # does it follow the contract? (a few seconds)
+python -m faultboard run adapters/queue/redis           # every test (about 10 minutes)
+python -m faultboard run adapters/queue/redis --quick   # short version (2 to 3 minutes)
+python -m faultboard report results -o report.md        # the readable report
 ```
 
-Derrière un proxy d'entreprise, passe les options de `docker build` dans `FAULTBOARD_BUILD_ARGS`.
+Behind a corporate proxy, pass `docker build` options through `FAULTBOARD_BUILD_ARGS`.
 
-## Ce qu'il y a dans le dépôt
+## What is in the repository
 
-| Dossier | Rôle |
+| Folder | Role |
 |---|---|
-| `faultboard/` | le cœur : conteneurs, pannes, répétitions, rapport. Il ne sait pas ce qu'il teste |
-| `faultboard/categories/` | une famille de technos par dossier : sa charge, ses promesses, ses pannes |
-| `adapters/<catégorie>/` | les technos mesurées par ce dépôt, dont la référence de chaque catégorie |
-| `examples/miniq/` | une queue inventée en Go, ajoutée en suivant seulement la doc publique |
-| `.github/workflows/bench.yml` | le workflow que les auteurs appellent depuis leur dépôt |
-| `site/` | la page du classement, sans framework |
-| `supabase/` | la table des résultats et la fonction `submit`, qui reçoit les résultats signés par GitHub |
+| `faultboard/` | the core: containers, faults, repetitions, report. It does not know what it is testing |
+| `faultboard/categories/` | one family of technologies per folder: its load, its promises, its faults |
+| `adapters/<category>/` | the technologies measured by this repository, including each category's reference |
+| `examples/miniq/` | a queue made up in Go, added by following only the public guide |
+| `.github/workflows/bench.yml` | the workflow authors call from their own repository |
+| `site/` | the leaderboard page, in English and French, without a framework |
+| `supabase/` | the results table and the `submit` function, which receives results signed by GitHub |
 
-Chaque résultat décrit lui-même sa catégorie, ses chiffres et ses unités. Le site, le rapport et la réception n'ont donc aucune ligne propre à une catégorie, et un test le vérifie.
+Each result describes its own category, figures and units. So the site, the report and the reception contain no line specific to a category, and a test checks that.
 
-## Le rapport du CI
+## The CI report
 
-À la fin de chaque passage, `rapport.md` est publié en artifact et affiché dans le résumé du passage. Il est écrit même quand une étape échoue. Les auteurs qui appellent `bench.yml` reçoivent le même rapport dans leur dépôt.
+At the end of every run, a Markdown report is published as an artifact and shown in the run summary. It is written even when a step fails. Authors who call `bench.yml` get the same report in their own repository.
 
-## Comment un résultat arrive au classement
+## How a result reaches the leaderboard
 
-1. L'auteur publie une version de sa techno. Son dépôt appelle `bench.yml`.
-2. Le test tourne chez GitHub, dans le compte de l'auteur. Son code reste dans des conteneurs.
-3. GitHub signe un jeton qui dit quel workflow a tourné, dans quel dépôt et sur quel type de machine. L'empreinte du résultat est inscrite dedans.
-4. La fonction `submit` vérifie la signature, le workflow, la machine et l'empreinte, puis enregistre la ligne avec le badge **Communauté**.
+1. The author releases a version of their technology. Their repository calls `bench.yml`.
+2. The test runs on GitHub, in the author's account. Their code stays inside containers.
+3. GitHub signs a token that says which workflow ran, in which repository and on what kind of machine. The fingerprint of the result is written inside.
+4. The `submit` function checks the signature, the workflow, the machine and the fingerprint, then saves the row with the **Community** badge.
 
-Les résultats de `results/`, mesurés par ce dépôt, portent le badge **Vérifié**. Pour les rafraîchir : lance le workflow CI à la main en cochant `complet`, copie les fichiers obtenus dans `results/`, puis `python -m faultboard publish results site/data/results.json`.
+Results in `results/`, measured by this repository, carry the **Verified** badge. To refresh them: start the CI workflow by hand with `complet` ticked, copy the files it produces into `results/`, then run `python -m faultboard publish results site/data/results.json`.
 
-## Mise en ligne
+## Deployment
 
-Le site est statique, sur Vercel. Il lit `site/data/results.json`, puis ajoute les résultats de la communauté lus dans Supabase. Aucun secret n'est à configurer : Supabase fournit sa clé à la fonction `submit`, et la clé visible dans `site/app.js` est publique et ne permet que la lecture.
+The site is static, on Vercel. It reads `site/data/results.json`, then adds the community results read from Supabase. There is no secret to configure: Supabase gives the `submit` function its own key, and the key visible in `site/app.js` is public and read-only.
 
-Pour repartir de zéro ailleurs :
+To start from scratch elsewhere:
 
-1. Crée un projet Supabase, applique `supabase/migrations/` et déploie `supabase/functions/submit`.
-2. Remplace l'adresse et la clé publique Supabase dans `site/app.js`, `vercel.json` et `bench.yml`.
-3. Importe le dépôt dans Vercel. Il n'y a rien à compiler.
-4. Publie le tag `v1`. La fonction refuse les résultats produits par une version non publiée.
+1. Create a Supabase project, apply `supabase/migrations/` and deploy `supabase/functions/submit`.
+2. Replace the Supabase address and public key in `site/app.js`, `vercel.json` and `bench.yml`.
+3. Import the repository in Vercel. There is nothing to build.
+4. Publish the `v2` tag. The function rejects results produced by an unreleased version.
 
-Si tu renommes le dépôt, change aussi `Benjamin15/faultboard` dans `.github/workflows/`, `supabase/functions/submit/submission.ts`, `site/` et `docs/`.
+If you rename the repository, also change `Benjamin15/faultboard` in `.github/workflows/`, `supabase/functions/submit/submission.ts`, `site/` and `docs/`.
 
-## Développer
+## Development
 
 ```bash
 pip install ruff pytest
 ruff check . && ruff format --check . && pytest -q
 cd supabase/functions/submit && deno test --allow-read
 ```
+
+Code comments are in French. Command-line messages and public texts are in English, with a French translation of the site, the report and the docs. Issues and pull requests are welcome in either language.
+
+## Licence
+
+[MIT](LICENSE)

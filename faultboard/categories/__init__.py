@@ -25,7 +25,7 @@ def get(category_id: str) -> Category:
         return _registry[category_id]
     except KeyError:
         known = ", ".join(sorted(_registry))
-        raise ManifestError(f"category « {category_id} » inconnue. Disponibles : {known}") from None
+        raise ManifestError(f"unknown category '{category_id}'. Available: {known}") from None
 
 
 for _module in pkgutil.iter_modules(__path__):

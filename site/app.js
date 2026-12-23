@@ -7,10 +7,78 @@
 const COMMUNITY = "https://itbuwyxwzwtvcppoklqu.supabase.co/rest/v1/results?select=result,source&order=submitted_at.desc&limit=500";
 const COMMUNITY_KEY = "sb_publishable_QyRONT-ajX6DAj11TV4QBQ_55rv2ABv";
 
+const language = document.documentElement.lang;
+const locale = { en: "en-CA", fr: "fr-CA" }[language];
+const ui = {
+  en: {
+    resistance: "Resilience",
+    fault: "fault",
+    trace: (title, total, done) => `${title}: ${total} sent, ${done} came through.`,
+    hint: "Dashed: sent. Solid: came through.",
+    readout: (time, unit, sent, done) => `At ${time} s, in ${unit}: ${sent} sent, ${done} came through`,
+    broken: "Promise broken. ",
+    crash: { one: "crash", many: "crashes" },
+    clean: "no anomaly",
+    recovery: (seconds) => `caught up in ${seconds} s`,
+    range: (low, high) => `${low} to ${high}`,
+    against: (label, reference) => `${label} against ${reference}`,
+    version: "Version",
+    community: "Community",
+    verified: "Verified",
+    survived: (kept, total) => `Survived ${kept} of ${total} faults`,
+    loss: { one: "lost", many: "lost" },
+    brokenShort: "promise broken",
+    untested: "not tested",
+    details: "See each fault in detail",
+    more: "Learn more",
+    guarantee: (guarantee, notes) => `Announced guarantee: ${guarantee}. ${notes}`,
+    test: (title) => `“${title}” test`,
+    featured: (caption, lost, total) => `${caption}: ${lost} out of ${total}.`,
+    failed: "The results could not be loaded. Reload the page to try again.",
+    empty: "No result yet. Add the first technology!",
+    board: "Leaderboard",
+    cores: "cores",
+    machines: (date, list) => `Verified results from ${date}. ${list.length > 1 ? "Machines" : "Machine"}: ${list.join("; ")}.`,
+  },
+  fr: {
+    resistance: "Résistance",
+    fault: "panne",
+    trace: (title, total, done) => `${title} : ${total} au départ, ${done} à l'arrivée.`,
+    hint: "Pointillé : envoyé. Trait plein : abouti.",
+    readout: (time, unit, sent, done) => `À ${time} s, en ${unit} : ${sent} au départ, ${done} à l'arrivée`,
+    broken: "Promesse rompue. ",
+    crash: { one: "plantage", many: "plantages" },
+    clean: "aucune anomalie",
+    recovery: (seconds) => `retard rattrapé en ${seconds} s`,
+    range: (low, high) => `de ${low} à ${high}`,
+    against: (label, reference) => `${label} face à ${reference}`,
+    version: "Version",
+    community: "Communauté",
+    verified: "Vérifié",
+    survived: (kept, total) => `${kept} pannes surmontées sur ${total}`,
+    loss: { one: "perte", many: "pertes" },
+    brokenShort: "promesse rompue",
+    untested: "pas testé",
+    details: "Voir les pannes en détail",
+    more: "En savoir plus",
+    guarantee: (guarantee, notes) => `Garantie annoncée : ${guarantee}. ${notes}`,
+    test: (title) => `test « ${title.toLowerCase()} »`,
+    featured: (caption, lost, total) => `${caption} : ${lost} sur ${total}.`,
+    failed: "Les résultats n'ont pas pu être chargés. Recharge la page pour réessayer.",
+    empty: "Aucun résultat pour l'instant. Ajoute la première techno !",
+    board: "Classement",
+    cores: "cœurs",
+    machines: (date, list) => `Résultats vérifiés du ${date}. ${list.length > 1 ? "Machines" : "Machine"} : ${list.join(" ; ")}.`,
+  },
+}[language];
+
+/** Un texte est une chaîne, ou une table avec une entrée par langue. */
+const pick = (text) => (typeof text === "string" ? text : text[language] ?? Object.values(text)[0] ?? "");
 const number = (value, digits = 0) =>
-  value.toLocaleString("fr-CA", { minimumFractionDigits: digits, maximumFractionDigits: digits });
-const plural = (count, { one, many }) => `${number(count)} ${count < 2 ? one : many}`;
-const withUnit = (value, metric) => `${number(value, metric.digits)} ${metric.unit}`;
+  value.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const singular = (count) => (language === "fr" ? count < 2 : count === 1);
+const plural = (count, { one, many }) => `${number(count)} ${pick(singular(count) ? one : many)}`;
+const withUnit = (value, metric) => `${number(value, metric.digits)} ${pick(metric.unit)}`;
 const tidy = (text) => text.replace(/ ([?!:])/g, "\u00a0$1");
 const faults = (entry) => entry.scenarios.filter((scenario) => scenario.kind === "fault");
 const losses = (scenario) => scenario.counts.filter((count) => count.bad).reduce((sum, count) => sum + count.value, 0);
@@ -27,14 +95,14 @@ function sortsOf(entries) {
   const lost = (entry) => faults(entry).reduce((sum, scenario) => sum + losses(scenario), 0);
   const { headlines } = entries[0].category;
   const byHeadline = headlines.map((headline) => ({
-    label: headline.label,
+    label: pick(headline.label),
     compare: (a, b) => {
       const [x, y] = [find(a, headline), find(b, headline)];
       return (x.better === "higher" ? -1 : 1) * (score(x) - score(y));
     },
   }));
   const resistance = {
-    label: "Résistance",
+    label: ui.resistance,
     compare: (a, b) => b.kept - a.kept || lost(a) - lost(b) || (byHeadline[0]?.compare(a, b) ?? 0),
   };
   return entries.some((entry) => entry.faults) ? [resistance, ...byHeadline] : byHeadline;
@@ -54,9 +122,12 @@ function svg(tag, attributes = {}, ...children) {
   return node;
 }
 
-/** Repère de crash-test : intact si la promesse est tenue, barré sinon. */
+/** Repère de crash-test : intact si la promesse est tenue, barré sinon, vide si le test n'a pas eu lieu. */
 function marker(kept) {
   const ring = { cx: 16, cy: 16, r: 14, fill: "none", stroke: "currentColor", "stroke-width": 2.5 };
+  if (kept === null) {
+    return svg("svg", { viewBox: "0 0 32 32", "aria-hidden": "true" }, svg("circle", { ...ring, "stroke-dasharray": "4 4" }));
+  }
   const shape = kept
     ? svg("path", { d: "M16 2a14 14 0 0 1 14 14H16zM16 30A14 14 0 0 1 2 16h14z", fill: "currentColor" })
     : svg("path", { d: "M10 10l12 12M22 10L10 22", stroke: "currentColor", "stroke-width": 3.5, "stroke-linecap": "round" });
@@ -86,7 +157,7 @@ function trace(scenario, unit) {
 
   chart.append(
     svg("rect", { x: x(start), y: top, width: Math.max(x(end) - x(start), 3), height: H - top - bottom, class: "window" }),
-    label("panne", { x: x(start), y: top - 9 }),
+    label(ui.fault, { x: x(start), y: top - 9 }),
     svg("line", { x1: left, x2: W - right, y1: y(0), y2: y(0), class: "axis" }),
     label("0", { x: left - 8, y: y(0) + 4, "text-anchor": "end" }),
     label(number(total), { x: left - 8, y: y(total) + 4, "text-anchor": "end" }),
@@ -109,10 +180,9 @@ function trace(scenario, unit) {
   const cursor = svg("line", { y1: top, y2: H - bottom, class: "cursor" });
   chart.append(cursor);
   chart.setAttribute("aria-label",
-    `${scenario.title} : ${plural(total, unit)} au départ, ${number(done.at(-1))} à l'arrivée.`);
+    ui.trace(pick(scenario.title), plural(total, unit), number(done.at(-1))));
 
-  const hint = "Pointillé : envoyé. Trait plein : abouti.";
-  const readout = el("p", { className: "readout", textContent: hint });
+  const readout = el("p", { className: "readout", textContent: ui.hint });
   chart.addEventListener("pointermove", (event) => {
     const box = chart.getBoundingClientRect();
     const position = ((event.clientX - box.left) / box.width) * W;
@@ -121,21 +191,21 @@ function trace(scenario, unit) {
     cursor.setAttribute("x1", x(time));
     cursor.setAttribute("x2", x(time));
     chart.classList.add("active");
-    readout.textContent = `À ${number(time, 1)} s, en ${unit.many} : ${number(sentAt(time))} au départ, ${number(done[index])} à l'arrivée`;
+    readout.textContent = ui.readout(number(time, 1), pick(unit.many), number(sentAt(time)), number(done[index]));
   });
   chart.addEventListener("pointerleave", () => {
     chart.classList.remove("active");
-    readout.textContent = hint;
+    readout.textContent = ui.hint;
   });
   return [chart, readout];
 }
 
 function verdict(scenario) {
   const line = el("p", { className: "verdict" });
-  if (!scenario.kept) line.append(el("strong", { className: "failed", textContent: "Promesse rompue. " }));
+  if (!scenario.kept) line.append(el("strong", { className: "failed", textContent: ui.broken }));
   const found = scenario.counts.filter((count) => count.value).map((count) => plural(count.value, count));
-  if (scenario.restarts) found.push(plural(scenario.restarts, { one: "plantage", many: "plantages" }));
-  const facts = [found.join(", ") || "aucune anomalie", `retard rattrapé en ${number(scenario.recovery_s, 1)} s`].join(", ");
+  if (scenario.restarts) found.push(plural(scenario.restarts, ui.crash));
+  const facts = [found.join(", ") || ui.clean, ui.recovery(number(scenario.recovery_s, 1))].join(", ");
   line.append(`${facts[0].toUpperCase()}${facts.slice(1)}.`);
   return line;
 }
@@ -145,50 +215,55 @@ function figure(entry, headline) {
   const relative = metric.ranked_by === "ratio";
   const low = number(metric.low, metric.digits);
   const range = metric.runs > 1 && low !== number(metric.high, metric.digits)
-    ? `de ${low} à ${withUnit(metric.high, metric)}`
+    ? ui.range(low, withUnit(metric.high, metric))
     : "";
   return el("div", {},
-    el("dt", { textContent: relative ? `${headline.label} face à ${entry.reference}` : headline.label }),
+    el("dt", { textContent: relative ? ui.against(pick(headline.label), entry.reference) : pick(headline.label) }),
     el("dd", {}, relative ? `${number(score(metric), 1)}×` : withUnit(metric.value, metric),
       el("small", { textContent: relative && !range ? withUnit(metric.value, metric) : range })));
 }
 
-function row(entry, rank) {
+/** `expected` : toutes les pannes de la catégorie. Celle qui manque se voit, au lieu de passer inaperçue. */
+function row(entry, rank, expected = faults(entry)) {
   const { tech, category } = entry;
   const tests = faults(entry);
 
   const meta = el("p", { className: "meta" },
-    [`Version ${tech.version}`, tech.profile].filter(Boolean).join(", "),
+    [`${ui.version} ${tech.version}`, pick(tech.profile)].filter(Boolean).join(", "),
     entry.source
-      ? el("a", { className: "badge", href: entry.source.run_url, rel: "nofollow noopener", textContent: "Communauté" })
-      : el("span", { className: "badge", textContent: "Vérifié" }));
+      ? el("a", { className: "badge", href: entry.source.run_url, rel: "nofollow noopener", textContent: ui.community })
+      : el("span", { className: "badge", textContent: ui.verified }));
   const title = el("div", { className: "title" },
     el("h3", { className: "name" }, el("a", { href: tech.url, rel: "nofollow noopener", textContent: tech.name })), meta);
 
-  const marks = tests.length ? el("ul", { className: "marks", ariaLabel: `${entry.kept} pannes surmontées sur ${entry.faults}` },
-    ...tests.map((scenario) => {
+  const marks = tests.length ? el("ul", { className: "marks", ariaLabel: ui.survived(entry.kept, expected.length) },
+    ...expected.map(({ id, title }) => {
+      const scenario = tests.find((test) => test.id === id);
+      if (!scenario) {
+        return el("li", { className: "untested" }, marker(null), pick(title), el("br"), ui.untested);
+      }
       const lost = losses(scenario);
       return el("li", { className: scenario.kept ? "" : "lost" },
         marker(scenario.kept),
-        scenario.short.replace(/ (?=\S{1,2}$)/, "\u00a0"),
+        pick(scenario.title).replace(/ (?=\S{1,2}$)/, "\u00a0"),
         scenario.kept ? null : el("br"),
-        scenario.kept ? null : (lost ? `${number(lost)} ${lost < 2 ? "perte" : "pertes"}` : "promesse rompue"));
+        scenario.kept ? null : (lost ? plural(lost, ui.loss) : ui.brokenShort));
     })) : null;
 
   const figures = el("dl", { className: "figures" }, ...category.headlines.map((headline) => figure(entry, headline)));
 
   const panels = el("div", { className: "faults" });
-  const details = el("details", {}, el("summary", { textContent: tests.length ? "Voir les pannes en détail" : "En savoir plus" }), panels);
+  const details = el("details", {}, el("summary", { textContent: tests.length ? ui.details : ui.more }), panels);
   details.addEventListener("toggle", () => {
     if (panels.childElementCount) return;
     for (const scenario of tests) {
       panels.append(el("article", { className: "fault" },
-        el("h3", { textContent: scenario.title }),
-        el("p", { className: "notes", textContent: tidy(scenario.description) }),
+        el("h3", { textContent: pick(scenario.title) }),
+        el("p", { className: "notes", textContent: tidy(pick(scenario.description)) }),
         verdict(scenario),
         ...trace(scenario, category.unit)));
     }
-    panels.append(el("p", { className: "notes", textContent: `Garantie annoncée : ${tech.guarantee}. ${tech.notes}`.trim() }));
+    panels.append(el("p", { className: "notes", textContent: ui.guarantee(pick(tech.guarantee), pick(tech.notes)).trim() }));
   });
 
   return el("li", { className: "entry" }, el("div", { className: "rank", textContent: rank }), title, marks, figures, details);
@@ -215,9 +290,9 @@ function feature(entries) {
   if (holder.hidden) return;
   const { entry: { tech, category }, scenario } = worst;
   const count = scenario.counts.find((item) => item.bad && item.value);
-  const caption = [`${tech.name} ${tech.version}`, tech.profile, `test « ${scenario.title.toLowerCase()} »`].filter(Boolean).join(", ");
+  const caption = [`${tech.name} ${tech.version}`, pick(tech.profile), ui.test(pick(scenario.title))].filter(Boolean).join(", ");
   holder.replaceChildren(...trace(scenario, category.unit),
-    el("figcaption", { textContent: `${caption} : ${plural(count.value, count)} sur ${number(scenario.timeline.total)}.` }));
+    el("figcaption", { textContent: ui.featured(caption, plural(count.value, count), number(scenario.timeline.total)) }));
 }
 
 function choices(holder, name, options, onPick) {
@@ -231,19 +306,20 @@ function choices(holder, name, options, onPick) {
 function show(entries) {
   const board = document.getElementById("board");
   const sorts = sortsOf(entries);
+  const expected = [...new Map(entries.flatMap(faults).map((scenario) => [scenario.id, scenario])).values()];
   const draw = (index) => {
     const sorted = [...entries].sort(sorts[index].compare);
-    board.replaceChildren(...sorted.map((entry, position) => row(entry, position + 1)));
+    board.replaceChildren(...sorted.map((entry, position) => row(entry, position + 1, expected)));
   };
   choices(document.getElementById("sorts"), "sort", sorts.map((sort) => sort.label), draw);
-  document.getElementById("tagline").textContent = entries[0].category.tagline;
+  document.getElementById("tagline").textContent = pick(entries[0].category.tagline);
   feature(entries);
   draw(0);
 }
 
 async function fetchList(url, headers = {}) {
   const response = await fetch(url, { headers });
-  if (!response.ok) throw new Error(`${url} a répondu ${response.status}`);
+  if (!response.ok) throw new Error(`${url} answered ${response.status}`);
   return response.json();
 }
 
@@ -251,39 +327,38 @@ async function start() {
   const status = document.getElementById("status");
   let entries;
   try {
-    entries = await fetchList("data/results.json");
+    entries = await fetchList("/data/results.json");
   } catch {
-    status.textContent = "Les résultats n'ont pas pu être chargés. Recharge la page pour réessayer.";
+    status.textContent = ui.failed;
     return;
   }
   // Les résultats de la communauté s'ajoutent s'ils sont disponibles ; leur absence ne casse rien.
   const community = await fetchList(COMMUNITY, { apikey: COMMUNITY_KEY }).catch(() => []);
   entries.push(...community.map(({ result, source }) => ({ ...result, source })));
   entries = entries.filter(readable);
-  status.textContent = entries.length ? "" : "Aucun résultat pour l'instant. Ajoute la première techno !";
+  status.textContent = entries.length ? "" : ui.empty;
   if (!entries.length) return;
 
   const groups = Map.groupBy(entries, (entry) => entry.category.id);
-  const lists = [...groups.values()].sort((a, b) => a[0].category.name.localeCompare(b[0].category.name));
+  const lists = [...groups.values()].sort((a, b) => b.length - a.length || pick(a[0].category.name).localeCompare(pick(b[0].category.name)));
   const wanted = Math.max(0, lists.findIndex((list) => list[0].category.id === location.hash.slice(1)));
   lists.unshift(...lists.splice(wanted, 1));
   if (lists.length > 1) {
     document.getElementById("categories").hidden = false;
-    choices(document.getElementById("category-list"), "category", lists.map((list) => list[0].category.name), (index) => {
+    choices(document.getElementById("category-list"), "category", lists.map((list) => pick(list[0].category.name)), (index) => {
       history.replaceState(null, "", `#${lists[index][0].category.id}`);
       show(lists[index]);
     });
   }
-  document.getElementById("board-title").textContent = lists.length > 1 ? "Classement" : lists[0][0].category.name;
+  document.getElementById("board-title").textContent = lists.length > 1 ? ui.board : pick(lists[0][0].category.name);
   show(lists[0]);
 
   const verified = entries.filter((entry) => !entry.source);
   if (verified.length) {
-    const machines = new Set(verified.map(({ machine }) => `${machine.cpu}, ${machine.cores} cœurs`));
+    const machines = new Set(verified.map(({ machine }) => `${machine.cpu}, ${machine.cores} ${ui.cores}`));
     const latest = new Date(Math.max(...verified.map((entry) => Date.parse(entry.measured_at))));
     document.getElementById("machine").textContent =
-      `Résultats vérifiés du ${latest.toLocaleDateString("fr-CA", { dateStyle: "long" })}. `
-      + `${machines.size > 1 ? "Machines" : "Machine"} : ${[...machines].join(" ; ")}.`;
+      ui.machines(latest.toLocaleDateString(locale, { dateStyle: "long" }), [...machines]);
   }
 }
 

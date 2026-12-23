@@ -6,8 +6,10 @@ name = "miniq"
 version = "0.1.0"
 url = "https://github.com/Benjamin15/faultboard/tree/main/examples/miniq"
 guarantee = "at-least-once"
-profile = "réglage d'origine"
-notes = "Queue inventée en Go pour tester l'ajout. Une tâche à la fois, sans regroupement."
+profile.en = "default settings"
+profile.fr = "réglage d'origine"
+notes.en = "A queue made up in Go to try the process. One task at a time, no batching, and its log never forces a write to disk."
+notes.fr = "Queue inventée en Go pour tester l'ajout. Une tâche à la fois, et son journal ne force jamais l'écriture sur le disque."
 
 [service]
 build = "."

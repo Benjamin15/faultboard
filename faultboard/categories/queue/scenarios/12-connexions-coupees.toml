@@ -1,6 +1,8 @@
 id = "connexions-coupees"
-title = "Connexions coupées"
-description = "Toutes les connexions sont fermées brutalement, et refusées pendant 5 secondes."
+title.en = "Connections reset"
+title.fr = "Connexions coupées"
+description.en = "Every connection is closed abruptly, and refused for 5 seconds."
+description.fr = "Toutes les connexions sont fermées brutalement, et refusées pendant 5 secondes."
 kind = "fault"
 units = 2200
 rate = 200

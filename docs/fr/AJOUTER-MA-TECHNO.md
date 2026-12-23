@@ -1,5 +1,7 @@
 # Ajouter ma techno au classement
 
+[English version](../ADD-YOUR-TECH.md)
+
 Tu n'as besoin de l'accord de personne, et tu ne modifies pas ce dépôt. Tout se passe dans le tien.
 
 ## 1. Choisir ta catégorie
@@ -39,11 +41,12 @@ version = "1.4.0"
 url = "https://github.com/moi/ma-techno"
 guarantee = "at-least-once"        # une des promesses de la catégorie
 profile = "réglage d'origine"      # facultatif
-notes = "Un détail utile au lecteur."  # facultatif
+notes = "Un détail utile au lecteur."  # facultatif, ou notes.en et notes.fr
 
 [service]                          # ta techno
 image = "ghcr.io/moi/ma-techno:1.4.0"  # ou : build = "."
 port = 7000
+data = "/var/lib/ma-techno"         # où elle garde ses données ; facultatif
 # command = ["ma-techno", "serve"]
 # env = { CLE = "valeur" }
 
@@ -57,6 +60,8 @@ consume = ["python", "consume.py"]
 
 Ta techno est une librairie qui s'appuie sur Postgres ou Redis ? Mets cette base dans `[service]` et ta librairie dans `[adapter]`.
 
+`data` est le seul dossier qui survit au test du courant coupé. Sans lui, le banc considère que ta techno ne garde rien.
+
 La promesse annoncée compte : on vérifie que tu tiens **la tienne**.
 
 ## 4. Tester chez toi
@@ -69,7 +74,7 @@ python -m faultboard check chemin/vers/faultboard.toml   # le contrat, en quelqu
 python -m faultboard run   chemin/vers/faultboard.toml   # tout, en 10 minutes environ
 ```
 
-Les messages d'erreur de tes programmes sont dans `.faultboard/`.
+Le journal de ta techno et les messages d'erreur de tes programmes sont dans `.faultboard/`.
 
 ## 5. Publier
 
@@ -83,17 +88,18 @@ on:
   workflow_dispatch:
 jobs:
   bench:
-    uses: Benjamin15/faultboard/.github/workflows/bench.yml@v1
+    uses: Benjamin15/faultboard/.github/workflows/bench.yml@v2
     with:
       manifest: faultboard.toml
+      language: fr            # langue du rapport
     permissions:
       contents: read
       id-token: write
 ```
 
-À chaque version publiée, le test tourne sur une machine de GitHub, ta ligne se met à jour, et un rapport `rapport.md` apparaît dans les artifacts du passage. `id-token: write` sert seulement à prouver d'où vient le résultat : ce jeton ne donne aucun accès à ton dépôt.
+À chaque version publiée, le test tourne sur une machine de GitHub, ta ligne se met à jour, et un rapport `report.md` apparaît dans les artifacts du passage. `id-token: write` sert seulement à prouver d'où vient le résultat : ce jeton ne donne aucun accès à ton dépôt.
 
 ## Pour t'inspirer
 
-- [`adapters/queue/redis`](../adapters/queue/redis) et [`adapters/queue/postgres`](../adapters/queue/postgres), en Python
-- [`examples/miniq`](../examples/miniq), une queue complète en Go avec ses deux programmes
+- [`adapters/queue/redis`](../../adapters/queue/redis) et [`adapters/queue/postgres`](../../adapters/queue/postgres), en Python
+- [`examples/miniq`](../../examples/miniq), une queue complète en Go avec ses deux programmes

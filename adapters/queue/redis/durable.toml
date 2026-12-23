@@ -5,9 +5,11 @@ id = "redis-streams-aof"
 name = "Redis Streams"
 version = "8"
 url = "https://redis.io/docs/latest/develop/data-types/streams/"
-profile = "avec journal AOF"
+profile.en = "with AOF log"
+profile.fr = "avec journal AOF"
 guarantee = "at-least-once"
-notes = "Journal AOF activé, écrit sur disque chaque seconde. Un worker disparu perd ses tâches au bout de 5 s."
+notes.en = "AOF log enabled, written to disk every second. A dead worker loses its tasks to the others after 5 s."
+notes.fr = "Journal AOF activé, écrit sur disque chaque seconde. Un worker disparu perd ses tâches au bout de 5 s."
 
 [service]
 image = "redis:8-alpine"

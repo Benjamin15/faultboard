@@ -1,57 +1,60 @@
-# Files de tâches (`queue`)
+# Task queues (`queue`)
 
-Des programmes déposent du travail, d'autres le font. On compte les tâches acceptées qui ne ressortent jamais.
+[Version française](../fr/categories/queue.md)
 
-## Le contrat
+Some programs drop off work, others do it. We count the tasks a queue accepts and never delivers.
 
-**`produce`** met les tâches dans ta queue :
+## The contract
 
-1. Se connecte et prépare ce qu'il faut (table, flux, sujet…), puis affiche `READY`.
-2. Lit une tâche par ligne sur stdin. C'est un texte opaque de 64 caractères.
-3. Une fois la tâche **acceptée par ta queue**, réaffiche la même ligne sur stdout.
+**`produce`** puts tasks in your queue:
 
-**`consume`** les traite. Le banc en lance plusieurs en parallèle :
+1. Connects and sets up what is needed (table, stream, subject…), then prints `READY`.
+2. Reads one task per line on stdin. It is an opaque text of 64 characters.
+3. Once the task is **accepted by your queue**, prints the same line on stdout.
 
-1. Se connecte, puis affiche `READY`.
-2. Reçoit une tâche et attend `FB_WORK_MS` millisecondes, pour simuler le travail.
-3. Affiche la ligne sur stdout, **puis** acquitte la tâche auprès de ta queue.
+**`consume`** handles them. The bench starts several in parallel:
 
-| Variable | Contenu |
+1. Connects, then prints `READY`.
+2. Receives a task and waits `FB_WORK_MS` milliseconds, to simulate the work.
+3. Prints the line on stdout, **then** acknowledges the task to your queue.
+
+| Variable | Content |
 |---|---|
-| `FB_WORK_MS` | durée du travail simulé, en millisecondes (souvent 0) |
+| `FB_WORK_MS` | duration of the simulated work, in milliseconds (often 0) |
 
-Envoie les tâches sans attendre d'en avoir un lot complet, sinon le test de latence en souffre. Regrouper ce qui est déjà arrivé est permis.
+Send tasks without waiting for a full batch, or the latency test will suffer. Grouping what has already arrived is fine.
 
-## Les promesses
+## The promises
 
-| `guarantee` | Le test échoue si |
+| `guarantee` | The test fails if |
 |---|---|
-| `at-least-once` | une tâche est perdue. Les doublons sont permis et affichés |
-| `at-most-once` | une tâche ressort deux fois |
-| `exactly-once` | l'un ou l'autre |
+| `at-least-once` | a task is lost. Duplicates are allowed, and shown |
+| `at-most-once` | a task comes out twice |
+| `exactly-once` | either one |
 
-## Ce qu'on compte
+## What we count
 
-| Terme | Définition |
+| Term | Definition |
 |---|---|
-| **Perdue** | confirmée par `produce`, mais jamais ressortie par `consume` |
-| **Jamais acceptée** | ni confirmée ni ressortie. L'appelant sait qu'il doit réessayer, donc ce n'est pas une perte |
-| **Doublon** | ressortie plus d'une fois |
+| **Lost** | confirmed by `produce`, but never delivered to `consume` |
+| **Never accepted** | neither confirmed nor delivered. The caller knows it must retry, so it is not a loss |
+| **Duplicate** | delivered more than once |
 
-Les deux programmes sont sur des réseaux séparés : ils ne peuvent se joindre qu'à travers la queue.
+The two programs are on separate networks: they can only reach each other through the queue.
 
-## Les tests
+## The tests
 
-| Test | Charge | Passages |
+| Test | Load | Runs |
 |---|---|---|
-| Débit | 20 000 tâches d'un coup, 2 workers | 3, médiane |
-| Latence | 200 tâches/s pendant 10 s | 3, médiane |
-| Réseau muet 2 s | 200 tâches/s, octets retenus puis relâchés | 3, le pire |
-| Réseau muet 30 s | idem | 1 |
-| Connexions coupées | fermées par RST, refusées pendant 5 s | 3, le pire |
-| Worker tué | `kill -9` sur un worker sur deux, 20 ms de travail par tâche | 3, le pire |
-| Queue tuée | workers en pause 1 s, puis `kill -9` et redémarrage après 3 s | 3, le pire |
+| Throughput | 20,000 tasks at once, 2 workers | 3, median |
+| Latency | 200 tasks/s for 10 s | 3, median |
+| 2 s of silence | 200 tasks/s, bytes held back then released | 3, the worst |
+| 30 s of silence | same | 1 |
+| Connections reset | closed with RST, refused for 5 s | 3, the worst |
+| Worker killed | `kill -9` on one worker out of two, 20 ms of work per task | 3, the worst |
+| Queue killed | workers paused for 1 s, then `kill -9` and restart after 3 s | 3, the worst |
+| Power cut | workers paused for 1 s, then a 3 s cut. Only what reached the disk is kept | 3, the worst |
 
-La pause avant « queue tuée » est essentielle. Sans elle la queue est presque vide au moment du choc, et même une queue qui ne garde rien sur disque semble parfaite.
+The pause before the last two tests is essential. Without it the queue is almost empty at the moment of impact, and even a queue that stores nothing on disk looks perfect.
 
-La référence est Postgres, avec `SELECT … FOR UPDATE SKIP LOCKED`. Dans un même passage chez GitHub, elle est allée de 8 700 à 12 100 tâches/s : ne tire aucune conclusion d'un écart de débit de moins de 40 %.
+The reference is Postgres, with `SELECT … FOR UPDATE SKIP LOCKED`. Within a single run on GitHub, it went from 8,700 to 12,100 tasks/s: do not read anything into a throughput gap below 40%.

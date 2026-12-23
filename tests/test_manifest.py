@@ -47,17 +47,19 @@ def test_un_dossier_suffit(tmp_path):
 @pytest.mark.parametrize(
     ("before", "after", "message"),
     [
-        ('category = "queue"', 'category = "inconnue"', "Disponibles : .*queue"),
+        ('category = "queue"', 'category = "inconnue"', "Available: .*queue"),
         ('id = "ma-queue"', 'id = "Ma Queue"', "tech.id"),
         ('"https://example.com"', '"javascript:alert(1)"', "https://"),
         ('"at-least-once"', '"toujours"', "at-most-once"),
         ("port = 6379", 'port = "6379"', "port"),
         ('image = "moi/bench"', 'build = "absent"', "Dockerfile"),
-        ('produce = ["./produce"]', 'produce = "./produce"', "liste"),
+        ('produce = ["./produce"]', 'produce = "./produce"', "list"),
         ('produce = ["./produce"]', "", "produce, consume"),
         ("[adapter.programs]", "[adapter.autre]", "adapter.programs"),
         ('image = "redis:8-alpine"', "", "image"),
-        ('image = "redis:8-alpine"', 'image = "--volume=/:/host"', "référence d'image"),
+        ('image = "redis:8-alpine"', 'image = "--volume=/:/host"', "image reference"),
+        ('name = "Ma Queue"', 'name = "Ma Queue"\nnotes = 3', "tech.notes"),
+        ("port = 6379", 'port = 6379\ndata = "/a:/b"', "absolute path"),
         ('[service]\nimage = "redis:8-alpine"\nport = 6379', "", "service"),
     ],
 )

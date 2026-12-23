@@ -5,9 +5,11 @@ id = "postgres-skip-locked"
 name = "Postgres (SKIP LOCKED)"
 version = "18"
 url = "https://www.postgresql.org/docs/current/sql-select.html"
-profile = "réglage d'origine"
+profile.en = "default settings"
+profile.fr = "réglage d'origine"
 guarantee = "at-least-once"
-notes = "Une simple table, interrogée toutes les 10 ms. C'est la queue de référence des ratios."
+notes.en = "A plain table, polled every 10 ms. This is the reference queue for the ratios."
+notes.fr = "Une simple table, interrogée toutes les 10 ms. C'est la queue de référence des ratios."
 
 [service]
 image = "postgres:18-alpine"

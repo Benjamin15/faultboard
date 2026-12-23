@@ -124,8 +124,8 @@ class Program:
         if not self.ready.is_set():
             tail = self.log.read_text(errors="replace")[-1200:].strip()
             raise BenchError(
-                f"{self.name.split('-', 2)[-1]} n'a pas affiché READY à temps."
-                + (f" Dernières erreurs :\n{tail}" if tail else "")
+                f"{self.name.split('-', 2)[-1]} did not print READY in time."
+                + (f" Last errors:\n{tail}" if tail else "")
             )
 
 
@@ -245,7 +245,7 @@ class Rig:
         self.proxy.process.stdin.write(f"{command}\n".encode())
         reply = await asyncio.wait_for(self.proxy_replies.get(), 10)
         if reply != f"ok {command}":
-            raise BenchError(f"le proxy a répondu {reply!r}")
+            raise BenchError(f"the proxy answered {reply!r}")
 
     async def inject(self) -> Fault:
         """Applique la panne du scénario et renvoie la fenêtre exacte où elle a duré."""
@@ -281,7 +281,7 @@ class Rig:
                 return self._cut_power, self._restore_power
             case "program_kill":
                 return self.programs[self.scenario.target][0].kill, None
-        raise BenchError(f"panne inconnue : {self.scenario.fault}")
+        raise BenchError(f"unknown fault: {self.scenario.fault}")
 
     async def _save_log(self) -> None:
         """Garde le journal du service : sans lui, un échec serait incompréhensible."""
@@ -293,15 +293,21 @@ class Rig:
 
     async def _cut_power(self) -> None:
         await self._save_log()
+        await docker("pause", self.service_name)
+        # Docker dégèle un conteneur pour le supprimer. Pendant cet instant, le service pourrait
+        # confirmer du travail absent de la copie : on ferme donc le réseau avant.
+        await self.tell_proxy("reset")
         if self.disk:
-            await self.disk.cut(self.service_name)
-        else:  # aucun dossier de données déclaré : rien ne survit
-            await docker("rm", "-f", "-v", self.service_name)
+            await self.disk.copy()
+        await docker("rm", "-f", "-v", self.service_name)
+        if self.disk:  # sinon aucun dossier de données n'est déclaré, et rien ne survit
+            await self.disk.swap()
 
     async def _restore_power(self) -> None:
         # Un conteneur neuf : seul le dossier de données déclaré a une chance d'être conservé.
         await self._create_service()
         await docker("start", self.service_name)
+        await self.tell_proxy("accept")
 
     async def close(self) -> None:
         programs = [p for crew in self.programs.values() for p in crew]

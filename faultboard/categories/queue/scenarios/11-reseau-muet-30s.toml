@@ -1,6 +1,8 @@
 id = "reseau-muet-30s"
-title = "Réseau muet 30 s"
-description = "Même panne, mais assez longue pour dépasser les délais d'attente habituels."
+title.en = "30 s of silence"
+title.fr = "Réseau muet 30 s"
+description.en = "Same fault, but long enough to outlast the usual timeouts."
+description.fr = "Même panne, mais assez longue pour dépasser les délais d'attente habituels."
 kind = "fault"
 units = 7200
 rate = 200

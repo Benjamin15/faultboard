@@ -1,6 +1,8 @@
 id = "reseau-muet-2s"
-title = "Réseau muet 2 s"
-description = "Plus un octet ne passe pendant 2 secondes, puis tout repart. Les connexions restent ouvertes."
+title.en = "2 s of silence"
+title.fr = "Réseau muet 2 s"
+description.en = "Not a single byte gets through for 2 seconds, then everything resumes. Connections stay open."
+description.fr = "Plus un octet ne passe pendant 2 secondes, puis tout repart. Les connexions restent ouvertes."
 kind = "fault"
 units = 1600
 rate = 200

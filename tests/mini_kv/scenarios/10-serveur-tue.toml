@@ -1,7 +1,8 @@
 id = "serveur-tue"
-title = "Serveur tué"
-short = "Serveur tué"
-description = "Le serveur est tué puis relancé une seconde plus tard. Tout est relu à la fin."
+title.en = "Server killed"
+title.fr = "Serveur tué"
+description.en = "The server is killed, then restarted one second later. Everything is read back at the end."
+description.fr = "Le serveur est tué puis relancé une seconde plus tard. Tout est relu à la fin."
 kind = "fault"
 units = 400
 rate = 200

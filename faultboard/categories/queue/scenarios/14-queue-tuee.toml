@@ -1,6 +1,8 @@
 id = "queue-tuee"
-title = "Queue tuée"
-description = "Les workers font une pause d'une seconde, puis la queue est tuée (kill -9) et relancée 3 secondes plus tard. Les tâches en attente survivent-elles ?"
+title.en = "Queue killed"
+title.fr = "Queue tuée"
+description.en = "Workers pause for one second, then the queue is killed (kill -9) and restarted 3 seconds later. Do the waiting tasks survive?"
+description.fr = "Les workers font une pause d'une seconde, puis la queue est tuée (kill -9) et relancée 3 secondes plus tard. Les tâches en attente survivent-elles ?"
 kind = "fault"
 units = 1800
 rate = 200

@@ -1,6 +1,8 @@
 id = "worker-tue"
-title = "Worker tué"
-description = "Un des deux workers est tué en plein travail. Sa tâche est-elle confiée à l'autre ?"
+title.en = "Worker killed"
+title.fr = "Worker tué"
+description.en = "One of the two workers is killed mid-task. Does the other one get its work?"
+description.fr = "Un des deux workers est tué en plein travail. Sa tâche est-elle confiée à l'autre ?"
 kind = "fault"
 units = 640
 rate = 80

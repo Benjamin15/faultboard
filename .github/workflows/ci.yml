@@ -88,7 +88,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           python3 -m faultboard report "$RUNNER_TEMP/results" -o "$RUNNER_TEMP/rapport.md" \
-            --jobs "$(jq -c 'map_values(.result)' <<< "$NEEDS")" --commit "$GITHUB_SHA" --run-url "$RUN_URL"
+            --language fr --jobs "$(jq -c 'map_values(.result)' <<< "$NEEDS")" --commit "$GITHUB_SHA" --run-url "$RUN_URL"
           cat "$RUNNER_TEMP/rapport.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:

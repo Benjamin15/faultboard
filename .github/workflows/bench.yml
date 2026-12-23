@@ -1,17 +1,21 @@
-# Workflow officiel, appelé depuis le dépôt de l'auteur d'une techno (voir docs/AJOUTER-MA-TECHNO.md).
+# Workflow officiel, appelé depuis le dépôt de l'auteur d'une techno (voir docs/ADD-YOUR-TECH.md).
 # Il sert à toutes les catégories : c'est le manifeste qui dit laquelle.
 #
 # Le jeton GitHub prouve que c'est bien CE fichier, dans une version publiée, qui a produit
 # le résultat. Le code de l'auteur ne tourne que dans des conteneurs, sans accès au jeton.
-name: Tester une techno
+name: Benchmark a technology
 
 on:
   workflow_call:
     inputs:
       manifest:
-        description: Chemin de faultboard.toml dans ton dépôt
+        description: Path to faultboard.toml in your repository
         type: string
         default: faultboard.toml
+      language:
+        description: Language of the report (en or fr)
+        type: string
+        default: en
 
 permissions:
   contents: read
@@ -25,51 +29,52 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - name: Récupérer la techno à tester
+      - name: Get the technology to test
         uses: actions/checkout@v7
         with:
           path: tech
           persist-credentials: false
 
-      - name: Récupérer le banc officiel
+      - name: Get the official bench
         uses: actions/checkout@v7
         with:
           repository: Benjamin15/faultboard
-          ref: v1
+          ref: v2
           path: faultboard
           persist-credentials: false
 
-      - name: Lancer tous les tests
+      - name: Run every test
         working-directory: faultboard
         env:
           MANIFEST: ${{ github.workspace }}/tech/${{ inputs.manifest }}
           TAG: ${{ github.event.release.tag_name }}
         run: python3 -m faultboard run "$MANIFEST" --out "$RUNNER_TEMP/result" --tech-version "$TAG"
 
-      - name: Écrire le rapport
+      - name: Write the report
         if: always()
         working-directory: faultboard
         env:
+          LANGUAGE: ${{ inputs.language }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          python3 -m faultboard report "$RUNNER_TEMP/result" -o "$RUNNER_TEMP/rapport.md" \
-            --commit "$GITHUB_SHA" --run-url "$RUN_URL"
-          cat "$RUNNER_TEMP/rapport.md" >> "$GITHUB_STEP_SUMMARY"
+          python3 -m faultboard report "$RUNNER_TEMP/result" -o "$RUNNER_TEMP/report.md" \
+            --language "$LANGUAGE" --commit "$GITHUB_SHA" --run-url "$RUN_URL"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Publier le rapport
+      - name: Publish the report
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          path: ${{ runner.temp }}/rapport.md
+          path: ${{ runner.temp }}/report.md
           archive: false
 
-      - name: Garder les données brutes
+      - name: Keep the raw data
         uses: actions/upload-artifact@v7
         with:
-          name: resultat
+          name: result
           path: ${{ runner.temp }}/result/
 
-      - name: Envoyer au classement
+      - name: Send to the leaderboard
         run: |
           result=$(find "$RUNNER_TEMP/result" -name '*.json')
           digest=$(sha256sum "$result" | cut -d' ' -f1)

@@ -1,6 +1,8 @@
 id = "debit"
-title = "Débit"
-description = "20 000 tâches envoyées d'un coup : combien en ressort-il par seconde ?"
+title.en = "Throughput"
+title.fr = "Débit"
+description.en = "20,000 tasks sent at once: how many come out per second?"
+description.fr = "20 000 tâches envoyées d'un coup : combien en ressort-il par seconde ?"
 kind = "measure"
 units = 20000
 crew = { consume = 2 }

@@ -14,14 +14,15 @@ from typing import Protocol
 
 from .manifest import Manifest, ManifestError
 from .scenario import Scenario, load_all
+from .text import Text, both, pick
 
 
 @dataclass(frozen=True)
 class Unit:
     """L'unité de travail : une écriture, un document, une requête…"""
 
-    one: str
-    many: str
+    one: Text
+    many: Text
 
 
 @dataclass(frozen=True)
@@ -29,8 +30,8 @@ class Metric:
     """Un chiffre produit par les scénarios de type « measure »."""
 
     id: str
-    label: str
-    unit: str
+    label: Text
+    unit: Text
     better: str = "higher"  # ou "lower"
     digits: int = 0
     # "ratio" : comparé à la référence, pour ce qui dépend de la machine (vitesse).
@@ -43,8 +44,8 @@ class Count:
     """Un compteur d'anomalies, affiché quand il n'est pas nul."""
 
     id: str
-    one: str
-    many: str
+    one: Text
+    many: Text
     bad: bool = False  # True pour une vraie perte, mise en évidence
 
 
@@ -52,7 +53,7 @@ class Count:
 class Headline:
     """Un critère de classement : tel chiffre de tel scénario."""
 
-    label: str
+    label: Text
     scenario: str
     metric: str
 
@@ -124,11 +125,11 @@ class Workload(ABC):
 
 class Category(ABC):
     id: str
-    name: str
-    tagline: str  # une phrase pour le site
+    name: Text
+    tagline: Text  # une phrase pour le site
     unit: Unit
     roles: tuple[str, ...]  # programmes à fournir, dans l'ordre de démarrage
-    guarantees: dict[str, str]  # promesse annoncée -> texte lisible
+    guarantees: dict[str, Text]  # promesse annoncée -> texte lisible
     metrics: tuple[Metric, ...] = ()
     counts: tuple[Count, ...] = ()
     headlines: tuple[Headline, ...] = ()
@@ -153,11 +154,11 @@ class Category(ABC):
     def check(self, manifest: Manifest) -> None:
         """Contrôle ce qui, dans un manifeste, dépend de la catégorie."""
         if manifest.guarantee not in self.guarantees:
-            raise ManifestError(f"tech.guarantee doit valoir {', '.join(self.guarantees)}")
+            raise ManifestError(f"tech.guarantee must be one of: {', '.join(self.guarantees)}")
         if set(manifest.programs) != set(self.roles):
-            raise ManifestError(f"[adapter.programs] doit définir exactement : {', '.join(self.roles)}")
+            raise ManifestError(f"[adapter.programs] must define exactly: {', '.join(self.roles)}")
         if self.needs_service and manifest.service is None:
-            raise ManifestError("section [service] manquante")
+            raise ManifestError("missing section [service]")
 
     def describe(self) -> dict:
         """Tout ce que le site et le rapport doivent savoir pour afficher un résultat."""
@@ -176,10 +177,13 @@ def quantile(ordered: list[float], q: float) -> float:
 
 # Les trois chiffres de vitesse dont la plupart des catégories ont besoin.
 def speed_metrics(unit: Unit) -> tuple[Metric, ...]:
+    per_second = both(*(f"{pick(unit.many, language)}/s" for language in ("en", "fr")))
     return (
-        Metric("throughput", "Débit", f"{unit.many}/s"),
-        Metric("p50", "Latence médiane", "ms", better="lower", digits=1),
-        Metric("p99", "Latence au 99e centile", "ms", better="lower", digits=1),
+        Metric("throughput", both("Throughput", "Débit"), per_second),
+        Metric("p50", both("Median latency", "Latence médiane"), "ms", better="lower", digits=1),
+        Metric(
+            "p99", both("99th percentile latency", "Latence au 99e centile"), "ms", better="lower", digits=1
+        ),
     )
 
 

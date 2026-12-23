@@ -4,4 +4,4 @@ Le cœur (ce dossier) ne sait rien de ce qu'il teste. Chaque famille de technos 
 catégorie, dans `categories/`.
 """
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"

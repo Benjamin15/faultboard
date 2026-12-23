@@ -5,9 +5,11 @@ id = "redis-streams"
 name = "Redis Streams"
 version = "8"
 url = "https://redis.io/docs/latest/develop/data-types/streams/"
-profile = "réglage d'origine"
+profile.en = "default settings"
+profile.fr = "réglage d'origine"
 guarantee = "at-least-once"
-notes = "Configuration de l'image officielle, sans journal AOF. Un worker disparu perd ses tâches au bout de 5 s."
+notes.en = "Settings of the official image, without the AOF log. A dead worker loses its tasks to the others after 5 s."
+notes.fr = "Configuration de l'image officielle, sans journal AOF. Un worker disparu perd ses tâches au bout de 5 s."
 
 [service]
 image = "redis:8-alpine"

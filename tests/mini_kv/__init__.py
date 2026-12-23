@@ -21,6 +21,7 @@ from faultboard.category import (
     speed_metrics,
 )
 from faultboard.scenario import Scenario
+from faultboard.text import both
 
 
 class KvWorkload(Workload):
@@ -76,14 +77,30 @@ class KvWorkload(Workload):
 
 class Kv(Category):
     id = "kv"
-    name = "Stockage clé-valeur"
-    tagline = "On relit tout à la fin, et on compte les écritures confirmées qui ont disparu."
-    unit = Unit("écriture", "écritures")
+    name = both("Key-value stores", "Stockage clé-valeur")
+    tagline = both(
+        "We read everything back at the end and count the confirmed writes that vanished.",
+        "On relit tout à la fin, et on compte les écritures confirmées qui ont disparu.",
+    )
+    unit = Unit(both("write", "écriture"), both("writes", "écritures"))
     roles = ("client",)
-    guarantees = {"durable": "une écriture confirmée est conservée", "cache": "aucune, c'est un cache"}
-    metrics = (*speed_metrics(unit), Metric("kept", "Relecture correcte", "%", digits=1, ranked_by="value"))
-    counts = (Count("lost", "écriture perdue", "écritures perdues", bad=True),)
-    headlines = (Headline("Débit", "ecriture", "throughput"), Headline("Relecture", "ecriture", "kept"))
+    guarantees = {
+        "durable": both("a confirmed write is kept", "une écriture confirmée est conservée"),
+        "cache": both("none, it is a cache", "aucune, c'est un cache"),
+    }
+    metrics = (
+        *speed_metrics(unit),
+        Metric("kept", both("Read back correctly", "Relecture correcte"), "%", digits=1, ranked_by="value"),
+    )
+    counts = (
+        Count(
+            "lost", both("lost write", "écriture perdue"), both("lost writes", "écritures perdues"), bad=True
+        ),
+    )
+    headlines = (
+        Headline(both("Throughput", "Débit"), "ecriture", "throughput"),
+        Headline(both("Read back", "Relecture"), "ecriture", "kept"),
+    )
     folder = Path(__file__).parent
 
     def workload(self, scenario, programs):
@@ -93,7 +110,7 @@ class Kv(Category):
         return guarantee == "cache" or counts["lost"] == 0
 
     def contract(self):
-        return Scenario("contrat", "Contrat", "", "measure", units=100, rate=200)
+        return Scenario("contract", "Contract", "", "measure", units=100, rate=200)
 
 
 CATEGORY = Kv()

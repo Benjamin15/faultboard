@@ -40,7 +40,10 @@ def result(tmp_path_factory) -> dict:
 
 @pytest.mark.docker
 def test_une_categorie_tres_differente_passe_sans_toucher_au_coeur(result):
-    assert result["category"]["unit"] == {"one": "écriture", "many": "écritures"}
+    assert result["category"]["unit"] == {
+        "one": {"en": "write", "fr": "écriture"},
+        "many": {"en": "writes", "fr": "écritures"},
+    }
     writing, killed = result["scenarios"]
     kept = next(metric for metric in writing["metrics"] if metric["id"] == "kept")
     assert kept["value"] == 100 and kept["ranked_by"] == "value"
@@ -52,8 +55,10 @@ def test_une_categorie_tres_differente_passe_sans_toucher_au_coeur(result):
 
 @pytest.mark.docker
 def test_le_rapport_et_la_reception_l_acceptent(result):
-    text = render([result])
+    text = render([result], "fr")
     assert "Stockage clé-valeur" in text and "écritures perdues" in text and "promesse rompue" in text
+    text = render([result], "en")
+    assert "Key-value stores" in text and "lost writes" in text and "promise broken" in text
     # Le même résultat est relu par les tests de la fonction Supabase.
     stored = json.loads((ROOT / "tests" / "fixtures" / "kv.json").read_text(encoding="utf-8"))
     assert _shape(stored) == _shape(result)

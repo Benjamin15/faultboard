@@ -8,7 +8,54 @@ from collections.abc import Iterable
 from datetime import datetime
 from pathlib import Path
 
-STATUS = {"success": "✅ réussi", "failure": "❌ échoué", "cancelled": "⚪ annulé", "skipped": "⚪ ignoré"}
+from .text import Text, both, pick, plural
+
+WORDS: dict[str, Text] = {
+    "title": both("faultboard report", "Rapport faultboard"),
+    "run": both("Run", "Exécution"),
+    "tested": both("Technologies tested", "Technos testées"),
+    "partial": both(
+        "**Partial run**: enough to spot a defect, not to enter the leaderboard",
+        "**Passage partiel** : assez pour repérer un défaut, pas pour figurer au classement",
+    ),
+    "jobs": both("CI status", "État du CI"),
+    "step": both("Step", "Étape"),
+    "result": both("Result", "Résultat"),
+    "success": both("✅ passed", "✅ réussi"),
+    "failure": both("❌ failed", "❌ échoué"),
+    "cancelled": both("⚪ cancelled", "⚪ annulé"),
+    "skipped": both("⚪ skipped", "⚪ ignoré"),
+    "empty": both(
+        "No result available. Look at the failed steps.",
+        "Aucun résultat disponible. Regarde les étapes en échec.",
+    ),
+    "tech": both("Technology", "Techno"),
+    "survived": both("Faults survived", "Pannes surmontées"),
+    "of": both("of", "sur"),
+    "missing": both("not measured", "non mesuré"),
+    "guarantee": both("Announced guarantee:", "Garantie annoncée :"),
+    "suspect": both(
+        "**Suspect:** some work came through while the service was unreachable.",
+        "**Suspect :** du travail a abouti pendant que le service était injoignable.",
+    ),
+    "fault": both("Fault", "Panne"),
+    "verdict": both("Verdict", "Verdict"),
+    "anomalies": both("Anomalies", "Anomalies"),
+    "recovery": both("Caught up in", "Retard rattrapé en"),
+    "kept": both("✅ promise kept", "✅ promesse tenue"),
+    "broken": both("❌ promise broken", "❌ promesse rompue"),
+    "none": both("none", "aucune"),
+    "crash": both("crash", "plantage"),
+    "crashes": both("crashes", "plantages"),
+    "measure": both("Test", "Mesure"),
+    "metric": both("Figure", "Chiffre"),
+    "median": both("Median", "Médiane"),
+    "range": both("Range", "Fourchette"),
+    "to": both("to", "à"),
+    "against": both("Against", "Face à"),
+    "measured": both("Measured on", "Mesuré le"),
+    "cores": both("cores", "cœurs"),
+}
 
 
 def collect(paths: Iterable[Path]) -> list[dict]:
@@ -18,131 +65,151 @@ def collect(paths: Iterable[Path]) -> list[dict]:
 
 
 def render(
-    results: list[dict], *, jobs: dict[str, str] | None = None, commit: str = "", run_url: str = ""
+    results: list[dict],
+    language: str = "en",
+    *,
+    jobs: dict[str, str] | None = None,
+    commit: str = "",
+    run_url: str = "",
 ) -> str:
-    lines = ["# Rapport faultboard", ""]
-    if commit:
-        lines.append(f"- Commit : `{commit[:7]}`")
-    if run_url:
-        lines.append(f"- Exécution : {run_url}")
-    lines.append(f"- Technos testées : {len(results)}")
-    if any(not result["complete"] for result in results):
-        lines.append("- **Passage partiel** : assez pour repérer un défaut, pas pour figurer au classement")
-    lines.append("")
-
-    if jobs:
-        lines += ["## État du CI", "", *_table(["Étape", "Résultat"], _job_rows(jobs)), ""]
-    if not results:
-        return "\n".join([*lines, "Aucun résultat n'a été produit. Regarde les étapes en échec.", ""])
-
-    categories: dict[str, list[dict]] = {}
-    for result in results:
-        categories.setdefault(result["category"]["id"], []).append(result)
-    for group in categories.values():
-        lines += _category(group)
-    return "\n".join(lines)
+    return _Report(language).render(results, jobs or {}, commit, run_url)
 
 
-def _job_rows(jobs: dict[str, str]) -> list[list[str]]:
-    return [[_safe(name), STATUS.get(status, _safe(status))] for name, status in jobs.items()]
+class _Report:
+    def __init__(self, language: str) -> None:
+        self.language = language
 
+    def render(self, results: list[dict], jobs: dict[str, str], commit: str, run_url: str) -> str:
+        colon = " :" if self.language == "fr" else ":"
+        lines = [f"# {self.say('title')}", ""]
+        if commit:
+            lines.append(f"- Commit{colon} `{commit[:7]}`")
+        if run_url:
+            lines.append(f"- {self.say('run')}{colon} {run_url}")
+        lines.append(f"- {self.say('tested')}{colon} {len(results)}")
+        if any(not result["complete"] for result in results):
+            lines.append(f"- {self.say('partial')}")
+        lines.append("")
 
-def _category(results: list[dict]) -> list[str]:
-    category = results[0]["category"]
-    results = sorted(results, key=lambda r: (-r["kept"], _safe(r["tech"]["name"]), r["tech"]["id"]))
-    header = ["Techno", *(["Pannes surmontées"] if any(r["faults"] for r in results) else [])]
-    header += [headline["label"] for headline in category["headlines"]]
-    rows = []
-    for result in results:
-        row = [_title(result["tech"])]
-        if "Pannes surmontées" in header:
-            icon = "✅" if result["kept"] == result["faults"] else "❌"
-            row.append(f"{icon} {result['kept']} sur {result['faults']}")
-        rows.append([*row, *(_headline(result, headline) for headline in category["headlines"])])
-    lines = [f"## {_safe(category['name'])}", "", _safe(category["tagline"]), "", *_table(header, rows), ""]
-    for result in results:
-        lines += _tech(result)
-    return lines
-
-
-def _headline(result: dict, headline: dict) -> str:
-    for scenario in result["scenarios"]:
-        if scenario["id"] == headline["scenario"]:
-            for metric in scenario.get("metrics", []):
-                if metric["id"] == headline["metric"]:
-                    shown = _number(metric["value"], metric["digits"]) + f" {_safe(metric['unit'])}"
-                    return shown + (f" ({_ratio(metric)})" if metric["ranked_by"] == "ratio" else "")
-    return "non mesuré"
-
-
-def _tech(result: dict) -> list[str]:
-    tech, machine = result["tech"], result["machine"]
-    lines = [
-        f"### {_title(tech)}",
-        "",
-        f"Garantie annoncée : {_safe(tech['guarantee'])}. {_safe(tech['notes'])}",
-        "",
-    ]
-    if result["suspect"]:
-        lines += ["**Suspect :** du travail a abouti pendant que le service était injoignable.", ""]
-
-    faults = [s for s in result["scenarios"] if s["kind"] == "fault"]
-    if faults:
-        rows = [
-            [
-                _safe(s["title"]),
-                "✅ promesse tenue" if s["kept"] else "❌ promesse rompue",
-                _anomalies(s),
-                f"{_number(s['recovery_s'], 1)} s",
+        if jobs:
+            rows = [
+                [_safe(name), self.say(state) if state in WORDS else _safe(state)]
+                for name, state in jobs.items()
             ]
-            for s in faults
-        ]
-        lines += [*_table(["Panne", "Verdict", "Anomalies", "Retard rattrapé en"], rows), ""]
+            lines += [f"## {self.say('jobs')}", "", *_table([self.say("step"), self.say("result")], rows), ""]
+        if not results:
+            return "\n".join([*lines, self.say("empty"), ""])
 
-    measures = [(s, m) for s in result["scenarios"] if s["kind"] == "measure" for m in s["metrics"]]
-    if measures:
-        rows = [
-            [
-                _safe(s["title"]),
-                _safe(m["label"]),
-                f"{_number(m['value'], m['digits'])} {_safe(m['unit'])}",
-                f"{_number(m['low'], m['digits'])} à {_number(m['high'], m['digits'])}"
-                if s["runs"] > 1
-                else "",
-                _ratio(m) if m["ranked_by"] == "ratio" else "",
+        categories: dict[str, list[dict]] = {}
+        for result in results:
+            categories.setdefault(result["category"]["id"], []).append(result)
+        for group in categories.values():
+            lines += self.category(group)
+        return "\n".join(lines)
+
+    def say(self, word: str) -> str:
+        return pick(WORDS[word], self.language)
+
+    def text(self, text: Text) -> str:
+        return _safe(pick(text, self.language))
+
+    def number(self, value: float, digits: int = 0) -> str:
+        shown = f"{value:,.{digits}f}"
+        return shown.replace(",", "\u202f").replace(".", ",") if self.language == "fr" else shown
+
+    def category(self, results: list[dict]) -> list[str]:
+        category = results[0]["category"]
+        results = sorted(results, key=lambda r: (-r["kept"], _safe(r["tech"]["name"]), r["tech"]["id"]))
+        faults = any(result["faults"] for result in results)
+        header = [self.say("tech"), *([self.say("survived")] if faults else [])]
+        header += [self.text(headline["label"]) for headline in category["headlines"]]
+        rows = []
+        for result in results:
+            row = [self.title(result["tech"])]
+            if faults:
+                icon = "✅" if result["kept"] == result["faults"] else "❌"
+                row.append(f"{icon} {result['kept']} {self.say('of')} {result['faults']}")
+            rows.append([*row, *(self.headline(result, headline) for headline in category["headlines"])])
+        lines = [f"## {self.text(category['name'])}", "", self.text(category["tagline"]), ""]
+        lines += [*_table(header, rows), ""]
+        for result in results:
+            lines += self.tech(result)
+        return lines
+
+    def headline(self, result: dict, headline: dict) -> str:
+        for scenario in result["scenarios"]:
+            if scenario["id"] == headline["scenario"]:
+                for metric in scenario.get("metrics", []):
+                    if metric["id"] == headline["metric"]:
+                        relative = f" ({self.ratio(metric)})" if metric["ranked_by"] == "ratio" else ""
+                        return self.value(metric) + relative
+        return self.say("missing")
+
+    def tech(self, result: dict) -> list[str]:
+        tech, machine = result["tech"], result["machine"]
+        guarantee = f"{self.say('guarantee')} {self.text(tech['guarantee'])}. {self.text(tech['notes'])}"
+        lines = [f"### {self.title(tech)}", "", guarantee, ""]
+        if result["suspect"]:
+            lines += [self.say("suspect"), ""]
+
+        faults = [scenario for scenario in result["scenarios"] if scenario["kind"] == "fault"]
+        if faults:
+            header = [self.say(word) for word in ("fault", "verdict", "anomalies", "recovery")]
+            rows = [
+                [
+                    self.text(scenario["title"]),
+                    self.say("kept" if scenario["kept"] else "broken"),
+                    self.anomalies(scenario),
+                    f"{self.number(scenario['recovery_s'], 1)} s",
+                ]
+                for scenario in faults
             ]
-            for s, m in measures
+            lines += [*_table(header, rows), ""]
+
+        measures = [(s, m) for s in result["scenarios"] if s["kind"] == "measure" for m in s["metrics"]]
+        if measures:
+            header = [self.say(word) for word in ("measure", "metric", "median", "range")]
+            header.append(f"{self.say('against')} {_safe(result['reference'])}")
+            rows = [
+                [
+                    self.text(scenario["title"]),
+                    self.text(metric["label"]),
+                    self.value(metric),
+                    self.range(metric) if scenario["runs"] > 1 else "",
+                    self.ratio(metric) if metric["ranked_by"] == "ratio" else "",
+                ]
+                for scenario, metric in measures
+            ]
+            lines += [*_table(header, rows), ""]
+
+        date = datetime.fromisoformat(result["measured_at"]).strftime("%Y-%m-%d %H:%M UTC")
+        cores = f"{machine['cores']} {self.say('cores')}"
+        return [*lines, f"_{self.say('measured')} {date}, {cores}, {_safe(machine['cpu'])}._", ""]
+
+    def anomalies(self, scenario: dict) -> str:
+        found = [
+            f"{self.number(c['value'])} {_safe(plural(c['value'], c['one'], c['many'], self.language))}"
+            for c in scenario["counts"]
+            if c["value"]
         ]
-        reference = f"Face à {_safe(result['reference'])}"
-        lines += [*_table(["Mesure", "Chiffre", "Médiane", "Fourchette", reference], rows), ""]
+        if scenario["restarts"]:
+            word = "crash" if scenario["restarts"] == 1 else "crashes"
+            found.append(f"{scenario['restarts']} {self.say(word)}")
+        return ", ".join(found) or self.say("none")
 
-    date = datetime.fromisoformat(result["measured_at"]).strftime("%Y-%m-%d %H:%M UTC")
-    lines += [f"_Mesuré le {date}, {machine['cores']} cœurs, {_safe(machine['cpu'])}._", ""]
-    return lines
+    def title(self, tech: dict) -> str:
+        profile = self.text(tech["profile"])
+        return f"{_safe(tech['name'])} {_safe(tech['version'])}" + (f", {profile}" if profile else "")
 
+    def value(self, metric: dict) -> str:
+        return f"{self.number(metric['value'], metric['digits'])} {self.text(metric['unit'])}"
 
-def _anomalies(scenario: dict) -> str:
-    found = [
-        f"{_number(c['value'])} {_safe(c['one'] if c['value'] < 2 else c['many'])}"
-        for c in scenario["counts"]
-        if c["value"]
-    ]
-    if scenario["restarts"]:
-        found.append(f"{scenario['restarts']} plantage" + ("s" if scenario["restarts"] > 1 else ""))
-    return ", ".join(found) or "aucune"
+    def range(self, metric: dict) -> str:
+        low, high = (self.number(metric[key], metric["digits"]) for key in ("low", "high"))
+        return f"{low} {self.say('to')} {high}"
 
-
-def _title(tech: dict) -> str:
-    profile = f", {_safe(tech['profile'])}" if tech["profile"] else ""
-    return f"{_safe(tech['name'])} {_safe(tech['version'])}{profile}"
-
-
-def _ratio(metric: dict) -> str:
-    return f"{_number(metric['value'] / metric['reference'], 2)}×" if metric["reference"] else "?"
-
-
-def _number(value: float, digits: int = 0) -> str:
-    return f"{value:,.{digits}f}".replace(",", "\u202f").replace(".", ",")
+    def ratio(self, metric: dict) -> str:
+        return f"{self.number(metric['value'] / metric['reference'], 2)}×" if metric["reference"] else "?"
 
 
 def _table(header: list[str], rows: list[list[str]]) -> list[str]:

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>faultboard</title>
+<meta name="description" content="Classement ouvert de technos, testées en pleine panne.">
+<meta name="theme-color" content="#ffd21f">
+<link rel="alternate" hreflang="en" href="https://faultboard.vercel.app/">
+<link rel="alternate" hreflang="fr" href="https://faultboard.vercel.app/fr/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" type="module"></script>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div class="top">
+      <p class="wordmark"><img src="/icon.svg" alt="" width="28" height="28">faultboard</p>
+      <nav><a href="/" lang="en" hreflang="en">English</a><a href="https://github.com/Benjamin15/faultboard">GitHub</a></nav>
+    </div>
+    <h1>Que <span class="keep">reste-t-il</span> <span class="keep">quand tout</span> <span class="keep">tombe ?</span></h1>
+    <p class="lede">On coupe le réseau, puis le courant, et on compte ce qui ne revient pas.</p>
+    <figure id="featured" hidden></figure>
+  </div>
+</header>
+
+<main class="wrap">
+  <section aria-labelledby="board-title">
+    <fieldset id="categories" class="sort" hidden>
+      <legend>Catégorie</legend>
+      <div id="category-list" class="choices"></div>
+    </fieldset>
+    <div class="board-head">
+      <h2 id="board-title">Classement</h2>
+      <fieldset class="sort">
+        <legend>Classer par</legend>
+        <div id="sorts" class="choices"></div>
+      </fieldset>
+    </div>
+    <p id="tagline" class="tagline"></p>
+    <ol id="board" class="board"></ol>
+    <p id="status" class="status" role="status">Chargement des résultats…</p>
+  </section>
+
+  <section class="add" aria-labelledby="add-title">
+    <h2 id="add-title">Ajoute ta techno</h2>
+    <p>Personne n'a besoin de t'approuver. Tout se passe dans ton propre dépôt.</p>
+    <ol class="steps">
+      <li>Écris les petits programmes que demande ta catégorie. Ils relient ta techno au banc.</li>
+      <li>Décris-la dans un fichier <code>faultboard.toml</code>.</li>
+      <li>Appelle notre workflow GitHub. Ta ligne apparaît, puis se met à jour à chaque version.</li>
+    </ol>
+    <p><a class="button" href="https://github.com/Benjamin15/faultboard/blob/main/docs/fr/AJOUTER-MA-TECHNO.md">Lire le guide</a></p>
+  </section>
+
+  <section aria-labelledby="method-title">
+    <h2 id="method-title">Comment c'est mesuré</h2>
+    <p>Le banc envoie du travail identifié au hasard et chronomètre lui-même ce qui revient. Une techno ne donne jamais ses propres chiffres. Une perte, c'est seulement du travail qu'elle a accepté, puis oublié.</p>
+    <p>Chaque techno est jugée sur la garantie que son auteur annonce, pas sur un idéal.</p>
+    <p id="machine"></p>
+    <p>Deux technos ne passent pas forcément sur la même machine. On mesure donc une techno de référence juste après chacune, et le classement utilise le ratio.</p>
+    <p>Ces machines sont bruyantes : une même techno varie facilement d'un quart d'un passage à l'autre. Un petit écart de vitesse ne veut donc rien dire. Une perte, si.</p>
+    <p><a href="https://github.com/Benjamin15/faultboard/blob/main/docs/fr/METHODE.md">Voir la méthode et ses limites</a></p>
+  </section>
+</main>
+</body>
+</html>
